@@ -57,6 +57,9 @@ function check(name, ok, detail) {
   const cached = await page.evaluate(async function (v) { const c = await caches.open(v); return (await c.keys()).length; }, version);
   check('SW precache count matches ASSETS', cached === assets.length, 'cache ' + cached + ' / assets ' + assets.length);
 
+  const themed = await page.evaluate(function () { return [].some.call(document.styleSheets, function (s) { return /theme\.css$/.test(s.href || ''); }); });
+  check('theme.css is linked', themed);
+
   // 2. Settings: rate 30/hr, cap 100.
   await page.goto(url + '#settings');
   await page.fill('#setRate', '30'); await page.fill('#setCap', '100');

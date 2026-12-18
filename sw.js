@@ -1,12 +1,12 @@
 // Tax Office service worker (from Comp Kit). Bump VERSION on every deploy so phones pick up changes.
 // Navigations: network first, cache fallback (fresh when online, works offline).
 // Other GET requests (same origin): cache first, refreshed in the background.
-const VERSION = 'tax-office-v0.1.0';
+const VERSION = 'tax-office-v0.1.1';
 const ASSETS = [
   './', './index.html', './app.js', './tax.css',
   './echo/', './echo/index.html',
   './manifest.webmanifest',
-  './kit/kit.css', './kit/store.js', './kit/fmt.js', './kit/pwa.js', './kit/backup.js',
+  './kit/kit.css', './theme.css', './kit/store.js', './kit/fmt.js', './kit/pwa.js', './kit/backup.js',
   './demo/seed.json',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'
 ];

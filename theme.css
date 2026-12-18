@@ -1,0 +1,23 @@
+/* theme.css: this app's identity. Linked after kit/kit.css on every page (index + /echo/).
+   Copy this file into a new app and change it; never edit kit/kit.css for one app.
+   The identity rule (VP 2026-12-18): every app gets its own look, feel and name voice.
+   Stock Comp Kit styling is not a finished app.
+
+   Hooks (all optional, defaults live in kit/kit.css):
+     color   --bg --surface --surface-2 --line --text --muted --accent --accent-ink
+             --warn --bad --good --focus --topbar-bg --demo-bg --demo-ink
+     type    --font --font-display --mono --display-weight --display-case --display-spacing
+     shape   --radius --btn-radius --tab-radius --border-w --card-shadow --btn-shadow
+             --btn-case --btn-spacing
+     art     --page-art --card-art  (CSS gradients only; no image downloads, no webfonts)
+     size    --tap (phone >= 44px, echo >= 88px)
+   Rules: keep text contrast >= 4.5:1 and the demo banner readable; system fonts only.
+   Also set theme_color/background_color in manifest.webmanifest and <meta name="theme-color">. */
+
+:root {
+  /* Example: leave empty to keep the kit default. */
+}
+
+.echo {
+  /* Echo Show 8 overrides (1280x800, Silk). */
+}
