@@ -23,3 +23,6 @@
 
 /* v0.3: copy-in prompts */
 .copyin pre { white-space: pre-wrap; word-break: break-word; margin: .25rem 0 .5rem; user-select: text; }
+
+/* v0.4: sync chip */
+[data-sync] { white-space: nowrap; }

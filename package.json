@@ -1,11 +1,13 @@
 {
   "name": "tax-office",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "scripts": {
-    "test": "node tests/offline.js"
+    "test": "node tests/offline.js",
+    "test:sync": "node tests/sync.js"
   },
   "devDependencies": {
+    "pg": "^8.23.1",
     "playwright": "^1.66.1"
   }
 }

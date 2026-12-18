@@ -35,3 +35,11 @@
 - Help: 6 copy-ins for the iOS 27 "Describe a Shortcut" builder, two per Shortcut (File Snooze, File Screen Time nightly, Backfill: prompt loop / screenshots → Extract Text → Use Model). `copyins.js`; URL filled at runtime.
 - Swipe: Comp Kit v0.3 `kit/swipe.js` (left = next tab).
 - Tests: 42/42 (`CHROME=/usr/bin/google-chrome node tests/offline.js` in the cloud workspace).
+
+## v0.4 (2026-12-18, accounts + sync; VP approved the Phase 0 design A-D at 16:36)
+- Comp Kit v0.4 files: `kit/account.js` (email-code sign-in, shared session `comp-acct` on the origin), `kit/sync.js` (offline queue, newest-wins merge, markers), `kit/account-ui.js` (Settings card "Records office" + header chip), `supabase/slate.sql` (copy of comp-kit's).
+- `config.js`: Supabase URL + publishable key (same project as Habits, public by design). No secret key anywhere.
+- Records: `set/main`, `log/<id>` (scroll = `scroll-YYYY-MM-DD`), `est/<YYYY-MM>`. First sign-in on a device: pull (account wins), then upload what only this device has; backup offered first.
+- Echo `/echo/` uses the same session as the full app in that browser (sign in once in Silk).
+- Tests: `npm test` (offline, 42) + `npm run test:sync` (24; real Postgres 16 + slate.sql through tests/supa-standin.js: first upload, fresh-device download, Echo tap reaches the phone, same-day convergence, delete markers, offline queue, token refresh, revoked session keeps data, other-account pause + adopt, demo never calls out).
+- Needs VP's one-time Supabase steps before sync works live (SQL, email template with the code).

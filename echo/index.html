@@ -45,7 +45,7 @@
     <span class="stamp" id="stamp" hidden></span>
   </div>
   <div class="panel">
-    <div class="tax"><span>Assessed · <span id="mon"></span></span><b id="tax">$0</b></div>
+    <div class="tax"><span>Assessed · <span id="mon"></span> <span class="pill" id="syncChip" hidden></span></span><b id="tax">$0</b></div>
     <div class="taps" id="taps">
       <button class="btn" data-amt="5">+$5</button>
       <button class="btn" data-amt="10">+$10</button>
@@ -60,7 +60,8 @@
   </div>
 </div>
 <script type="module">
-  import { store, ready, add, undoLast, bill, money, monthLabel, thisMonth } from '../app.js';
+  import { store, ready, add, undoLast, bill, money, monthLabel, thisMonth, acct, sync } from '../app.js';
+  import { mountSyncChip } from '../kit/account-ui.js';
   import { demoBanner, toast } from '../kit/backup.js';
   import { registerSW } from '../kit/pwa.js';
   demoBanner(store);
@@ -91,7 +92,7 @@
   store.subscribe(render);
   // Keep the month fresh if the Echo stays on this page past midnight.
   setInterval(render, 60000);
-  ready.then(render);
+  ready.then(function () { render(); mountSyncChip(document.getElementById('syncChip'), acct, sync); sync.start(); });
 </script>
 </body>
 </html>

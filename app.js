@@ -2,6 +2,13 @@
 // Every number is typed by you and stays in this browser (localStorage).
 import { createStore } from './kit/store.js';
 import { fmt } from './kit/fmt.js';
+import { SUPABASE } from './config.js';
+import { createAccount } from './kit/account.js';
+import { createSync } from './kit/sync.js';
+
+export const APP_VER = '0.4.0';
+const DEFAULT_SETTINGS = { rate: 0, cap: 0, amberPct: 75, redPct: 100, snoozeMin: 9, countOver: false };
+function defaults() { return { settings: Object.assign({}, DEFAULT_SETTINGS), log: [], est: {} }; }
 
 export const KINDS = {
   snooze: { label: 'Snooze Meter', unit: 'min' },
@@ -12,11 +19,9 @@ export const KINDS = {
 export const store = createStore({
   app: 'tax-office',
   schema: 2,
-  defaults: {
-    settings: { rate: 0, cap: 0, amberPct: 75, redPct: 100, snoozeMin: 9, countOver: false },
-    log: [],  // { id, at (ISO), day (YYYY-MM-DD local), kind, min?, amt? }
-    est: {}   // hobby spend estimate per month: { 'YYYY-MM': dollars } (v0.3)
-  },
+  // settings; log: [{ id, at (ISO), day (YYYY-MM-DD local), kind, min?, amt? }];
+  // est: hobby spend estimate per month { 'YYYY-MM': dollars } (v0.3)
+  defaults: defaults(),
   migrate: {
     // v0.3: one scroll number per day with a fixed id `scroll-YYYY-MM-DD` (sync-ready).
     // Older saves could hold two scroll lines for one day (the form added); the newest one is kept.
@@ -212,3 +217,29 @@ export const ready = store.ready.then(function () {
     x.log.sort(function (a, b) { return a.day < b.day ? -1 : 1; });
   });
 });
+
+// ---- Accounts + sync (v0.4) ----------------------------------------------------------------------
+// Records: set/main (settings), log/<entry id> (snooze, scroll-YYYY-MM-DD, spend), est/<YYYY-MM>.
+// Newest edit wins per record; deletes travel as markers. Demo mode never syncs.
+export function toRecords(d) {
+  const out = [{ store: 'set', id: 'main', data: d.settings }];
+  (d.log || []).forEach(function (e) { if (e && e.id) out.push({ store: 'log', id: String(e.id), data: e }); });
+  Object.keys(d.est || {}).forEach(function (m) { out.push({ store: 'est', id: m, data: { v: d.est[m] } }); });
+  return out;
+}
+export function applyRecord(d, st, id, v) {
+  if (st === 'set') { if (v && typeof v === 'object') d.settings = Object.assign({}, DEFAULT_SETTINGS, v); return; }
+  if (st === 'log') {
+    d.log = (d.log || []).filter(function (e) { return e.id !== id; });
+    if (v && v.kind && /^\d{4}-\d{2}-\d{2}$/.test(v.day || '')) d.log.push(Object.assign({}, v, { id: id }));
+    d.log.sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : String(a.at) < String(b.at) ? -1 : 1; });
+    return;
+  }
+  if (st === 'est') {
+    d.est = Object.assign({}, d.est);
+    if (v && Number(v.v) > 0) d.est[id] = Number(v.v); else delete d.est[id];
+  }
+}
+export const acct = createAccount(SUPABASE);
+export const sync = createSync({ acct: acct, store: store, app: 'tax-office', appVer: APP_VER, toRecords: toRecords, apply: applyRecord, empty: defaults });
+export function hasUserData() { const d = store.get(); return d.log.length > 0 || Number(d.settings.rate) > 0 || Number(d.settings.cap) > 0; }

@@ -16,6 +16,7 @@
 <header class="topbar">
   <span class="brand"><span>Office of Habit Revenue<span class="sub">Tax Office · Form HB-1</span></span></span>
   <span class="grow"></span>
+  <span class="pill" id="syncChip" hidden></span>
   <span class="pill" id="net">online</span>
   <button class="btn ghost" id="install" hidden>Install</button>
 </header>
@@ -106,8 +107,12 @@
 
   <section data-tab="settings" class="stack" hidden>
     <div class="card stack">
+      <h2>Records office (account &amp; sync)</h2>
+      <div id="account"></div>
+    </div>
+    <div class="card stack">
       <h1>Settings</h1>
-      <p class="muted small">Saved on this device only. Never sent anywhere.</p>
+      <p class="muted small">Saved in this browser. Signed in, they sync to your account (only you can read them).</p>
       <label class="field">Hourly rate ($/hr) <input type="number" id="setRate" min="0" step="0.01" inputmode="decimal"></label>
       <label class="field">Monthly hobby cap ($) <input type="number" id="setCap" min="0" step="1" inputmode="decimal"></label>
       <label class="field">Amber at (% of cap) <input type="number" id="setAmber" min="1" max="200" step="1" inputmode="numeric"></label>
@@ -159,13 +164,14 @@
         <li>Total tax = snooze + doom scroll (+ over-cap when on), per calendar month.</li>
       </ul>
       <h2>Privacy</h2>
-      <p class="small">No account, no bank link, no tracking, no network calls. Your rate, cap and logs live in this browser's storage. Export a backup in Settings; clearing Safari data erases it. <a href="?demo=1">Demo mode</a> uses fake numbers and never touches your data.</p>
+      <p class="small">No bank link, no tracking. Your rate, cap and logs live in this browser's storage. Signed in (Settings), they also sync through your own Supabase project, where Row Level Security lets only your account read them; signed out, nothing leaves this browser. Export a backup in Settings. <a href="?demo=1">Demo mode</a> uses fake numbers, never signs in and never touches your data.</p>
     </div>
   </section>
 </main>
-<footer class="footer">Office of Habit Revenue · virtual taxes only, no real charges · records stay on this device</footer>
+<footer class="footer">Office of Habit Revenue · virtual taxes only, no real charges · records stay yours</footer>
 <script type="module">
-  import { store, ready, add, remove, undoLast, bill, handleLogParam, importScroll, setEstimate, money, monthLabel, shiftMonth, thisMonth, fmt } from './app.js';
+  import { store, ready, add, remove, undoLast, bill, handleLogParam, importScroll, setEstimate, money, monthLabel, shiftMonth, thisMonth, fmt, acct, sync, hasUserData } from './app.js';
+  import { mountAccount, mountSyncChip } from './kit/account-ui.js';
   import { COPYINS } from './copyins.js';
   import { wireSwipe } from './kit/swipe.js';
   import { mountBackup, demoBanner, toast } from './kit/backup.js';
@@ -329,7 +335,17 @@
     const r = handleLogParam();
     if (r) { toast(r.msg, !r.ok); if (r.ok) location.hash = '#' + r.tab; }
     showTab(); fillSettings(); render();
+    mountAccount($('account'), acct, sync, { store: store, hasData: hasUserData, demo: store.demo,
+      words: { title: 'Records office', pitch: 'Sign in to keep your forms the same on your phone, the Echo and your computers. One sign-in covers every Comp app in this browser.' } });
+    mountSyncChip($('syncChip'), acct, sync);
+    sync.on(function (s) { if (s.state === 'ok') fillSettingsIfIdle(); });
+    sync.start();
   });
+  function fillSettingsIfIdle() {
+    const a = document.activeElement;
+    if (a && a.closest && a.closest('[data-tab=settings]') && /INPUT|SELECT/.test(a.tagName)) return;
+    fillSettings();
+  }
 </script>
 </body>
 </html>
