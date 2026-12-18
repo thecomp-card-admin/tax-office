@@ -4,36 +4,137 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e1115">
-<title>Comp Kit</title>
+<title>Tax Office</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="kit/kit.css">
+<link rel="stylesheet" href="tax.css">
 </head>
 <body>
 <header class="topbar">
-  <span class="brand">Comp Kit</span>
+  <span class="brand">Tax Office</span>
   <span class="grow"></span>
   <span class="pill" id="net">online</span>
   <button class="btn ghost" id="install" hidden>Install</button>
 </header>
-<main class="stack">
-  <section class="card">
-    <h1>Template demo: Tally</h1>
-    <p class="muted small">Shows the storage adapter, number formatter, demo mode and backup. Replace with your app.</p>
-    <div id="list" class="stack"></div>
-    <p>Total: <span class="stat" id="total">0</span></p>
-    <p class="small"><a href="echo/">Open /echo layout</a> · <a href="?demo=1">Demo data</a> · <a href="./">Real data</a></p>
+<nav class="tabs" id="tabs">
+  <a href="#office">Office</a><a href="#snooze">Snooze</a><a href="#scroll">Scroll</a><a href="#spend">Spend</a><a href="#settings">Settings</a><a href="#help">Help</a>
+</nav>
+<main>
+  <div class="row between month">
+    <button class="btn ghost" id="prev" aria-label="Previous month">‹</button>
+    <strong id="monthLabel"></strong>
+    <button class="btn ghost" id="next" aria-label="Next month">›</button>
+  </div>
+
+  <section data-tab="office" class="stack">
+    <div class="card bill">
+      <p class="muted small">Total tax this month</p>
+      <p class="big" id="total">$0.00</p>
+      <p class="muted small">Virtual. Nobody gets charged. It is what your habits cost at your own hourly rate.</p>
+    </div>
+    <div id="norate" class="card warnbox" hidden>Set your hourly rate in <a href="#settings">Settings</a> or every time tax shows $0.</div>
+    <div class="meters">
+      <a class="card meter" href="#snooze"><span class="muted small">Snooze Meter</span><span class="stat" id="mSnooze">$0</span><span class="small muted" id="mSnoozeSub"></span></a>
+      <a class="card meter" href="#scroll"><span class="muted small">Doom Scroll Tax</span><span class="stat" id="mScroll">$0</span><span class="small muted" id="mScrollSub"></span></a>
+      <a class="card meter" href="#spend"><span class="muted small">Over-Cap Tax</span><span class="stat" id="mOver">$0</span><span class="small muted" id="mOverSub"></span></a>
+    </div>
+    <div class="card">
+      <div class="row between"><h2>Spend Gauge</h2><a class="small" href="echo/" id="echoLink">Open /echo</a></div>
+      <div class="bar gauge" id="gBar"><i></i></div>
+      <p class="small muted" id="gText"></p>
+    </div>
   </section>
-  <section class="card">
-    <h2>Backup</h2>
-    <div id="backup"></div>
+
+  <section data-tab="snooze" class="stack" hidden>
+    <div class="card">
+      <h1>Snooze Meter</h1>
+      <p class="muted small">Each snooze = snooze length × your hourly rate. Logs itself from an iOS Shortcuts automation (see <a href="#help">Help</a>), or tap below.</p>
+      <p><span class="stat" id="sCount">0</span> <span class="muted">snoozes</span> · <span class="stat" id="sMin">0</span> <span class="muted">min</span> · <span class="stat" id="sTax">$0</span></p>
+      <div class="row wrap gap">
+        <button class="btn" id="snoozeBtn">+ Log a snooze</button>
+        <button class="btn ghost" data-undo="snooze">Undo last</button>
+      </div>
+    </div>
+    <div class="card"><h2>This month</h2><div id="sList" class="list"></div></div>
+  </section>
+
+  <section data-tab="scroll" class="stack" hidden>
+    <div class="card">
+      <h1>Doom Scroll Tax</h1>
+      <p class="muted small">Type the minutes from Screen Time (Settings → Screen Time → See All App &amp; Website Activity). Use one number per day: the total, or just social apps. Tax = minutes × hourly rate.</p>
+      <form id="scrollForm" class="row wrap gap">
+        <label class="small">Day <input type="date" id="scrollDay" required></label>
+        <label class="small">Minutes <input type="number" id="scrollMin" min="1" max="1440" step="1" inputmode="numeric" required style="width:7rem"></label>
+        <button class="btn" type="submit">Add</button>
+      </form>
+      <p><span class="stat" id="dMin">0</span> <span class="muted">min</span> · <span class="stat" id="dTax">$0</span> <span class="muted small" id="dAvg"></span></p>
+    </div>
+    <div class="card"><h2>This month</h2><div id="dList" class="list"></div></div>
+  </section>
+
+  <section data-tab="spend" class="stack" hidden>
+    <div class="card">
+      <h1>Spend Gauge</h1>
+      <p class="muted small">Hobby spend vs the monthly cap you set. Only the part over the cap counts toward the tax. Big-tap version for the Echo: <a href="echo/">/echo</a>.</p>
+      <div class="bar gauge" id="pBar"><i></i></div>
+      <p class="small" id="pText"></p>
+      <form id="spendForm" class="row wrap gap">
+        <label class="small">Amount $ <input type="number" id="spendAmt" min="0.01" step="0.01" inputmode="decimal" required style="width:8rem"></label>
+        <button class="btn" type="submit">Log spend</button>
+        <button class="btn ghost" type="button" data-undo="spend">Undo last</button>
+      </form>
+    </div>
+    <div class="card"><h2>This month</h2><div id="pList" class="list"></div></div>
+  </section>
+
+  <section data-tab="settings" class="stack" hidden>
+    <div class="card stack">
+      <h1>Settings</h1>
+      <p class="muted small">Saved on this device only. Never sent anywhere.</p>
+      <label class="field">Hourly rate ($/hr) <input type="number" id="setRate" min="0" step="0.01" inputmode="decimal"></label>
+      <label class="field">Monthly hobby cap ($) <input type="number" id="setCap" min="0" step="1" inputmode="decimal"></label>
+      <label class="field">Amber at (% of cap) <input type="number" id="setAmber" min="1" max="200" step="1" inputmode="numeric"></label>
+      <label class="field">Red at (% of cap) <input type="number" id="setRed" min="1" max="300" step="1" inputmode="numeric"></label>
+      <label class="field">Snooze length (min) <input type="number" id="setSnooze" min="1" max="30" step="1" inputmode="numeric"></label>
+      <button class="btn" id="saveSettings">Save</button>
+    </div>
+    <div class="card"><h2>Backup</h2><div id="backup"></div></div>
+  </section>
+
+  <section data-tab="help" class="stack" hidden>
+    <div class="card help">
+      <h1>Help</h1>
+      <h2>Set up the Snooze Meter (iPhone)</h2>
+      <p class="small muted">Uses the stock Clock alarm and the Shortcuts app. Nothing to install.</p>
+      <ol>
+        <li>Open this page in Safari once so it caches for offline use.</li>
+        <li>Open <b>Shortcuts</b> → <b>Automation</b> tab → <b>+</b> (New Automation).</li>
+        <li>Choose <b>Alarm</b>, then <b>Is Snoozed</b>. Pick <b>Any Alarm</b> or your wake-up alarm.</li>
+        <li>Choose <b>Run Immediately</b> (and turn off <b>Notify When Run</b> if shown). Tap <b>Next</b>.</li>
+        <li>Tap <b>New Blank Automation</b> → <b>Add Action</b> → search <b>Open URLs</b>.</li>
+        <li>Set the URL to the link below (tap Copy), then tap <b>Done</b>.</li>
+      </ol>
+      <div class="row gap wrap"><code class="mono small" id="snoozeUrl"></code><button class="btn ghost" id="copyUrl">Copy</button></div>
+      <p class="small muted">Test: set an alarm for one minute from now, snooze it, unlock. The Snooze tab should show one new entry. If the phone is locked, iOS may open the page after you unlock it; the snooze is logged when the page opens. Opening the same link twice within 60 seconds logs once.</p>
+      <p class="small muted">Set <b>Snooze length</b> in Settings to match your alarm (9 min unless you changed it). To use another length for one automation, add <code>&amp;min=5</code> to the link.</p>
+      <h2>How the total is figured</h2>
+      <ul class="small">
+        <li>Snooze tax = snooze minutes × hourly rate ÷ 60.</li>
+        <li>Doom Scroll tax = Screen Time minutes × hourly rate ÷ 60.</li>
+        <li>Over-Cap tax = hobby spend above your monthly cap (spend under the cap is not taxed).</li>
+        <li>Total tax = the three added up, per calendar month.</li>
+      </ul>
+      <h2>Privacy</h2>
+      <p class="small">No account, no bank link, no tracking, no network calls. Your rate, cap and logs live in this browser's storage. Export a backup in Settings; clearing Safari data erases it. <a href="?demo=1">Demo mode</a> uses fake numbers and never touches your data.</p>
+    </div>
   </section>
 </main>
-<footer class="footer">Built from Comp Kit. Data stays on this device.</footer>
+<footer class="footer">Tax Office · virtual taxes only, no real charges · data stays on this device</footer>
 <script type="module">
-  import { store, total, bump, fmt } from './app.js';
-  import { mountBackup, demoBanner } from './kit/backup.js';
+  import { store, ready, add, remove, undoLast, bill, handleLogParam, money, monthLabel, shiftMonth, thisMonth, fmt } from './app.js';
+  import { mountBackup, demoBanner, toast } from './kit/backup.js';
   import { registerSW, wireInstall, wireOnline } from './kit/pwa.js';
 
   demoBanner(store);
@@ -41,23 +142,118 @@
   wireOnline(document.getElementById('net'));
   registerSW('sw.js');
 
-  function render() {
-    const d = store.get();
-    document.getElementById('list').innerHTML = d.tallies.map(function (t) {
-      return '<div class="row gap"><span class="grow">' + t.name + '</span>' +
-        '<button class="btn ghost" data-id="' + t.id + '" data-by="-1" aria-label="minus">−</button>' +
-        '<span class="mono" style="min-width:4ch;text-align:right">' + fmt.int(t.n) + '</span>' +
-        '<button class="btn" data-id="' + t.id + '" data-by="1" aria-label="plus">+</button></div>';
-    }).join('');
-    document.getElementById('total').textContent = fmt.int(total(d));
+  const $ = function (id) { return document.getElementById(id); };
+  let month = thisMonth();
+  const demoQ = store.demo ? '?demo=1' : '';
+  $('echoLink').href = 'echo/' + demoQ;
+
+  function showTab() {
+    const tab = (location.hash || '#office').slice(1);
+    const valid = ['office', 'snooze', 'scroll', 'spend', 'settings', 'help'];
+    const t = valid.indexOf(tab) >= 0 ? tab : 'office';
+    document.querySelectorAll('section[data-tab]').forEach(function (s) { s.hidden = s.dataset.tab !== t; });
+    document.querySelectorAll('#tabs a').forEach(function (a) { if (a.getAttribute('href') === '#' + t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    document.querySelector('.month').hidden = (t === 'settings' || t === 'help');
   }
-  document.getElementById('list').addEventListener('click', function (e) {
-    const b = e.target.closest('button[data-id]'); if (!b) return;
-    bump(b.dataset.id, Number(b.dataset.by));
+
+  function listHTML(rows, kind, rate) {
+    if (!rows.length) return '<p class="muted small">Nothing logged.</p>';
+    return rows.slice().reverse().map(function (e) {
+      const val = kind === 'spend' ? money(e.amt) : fmt.int(e.min) + ' min';
+      const tax = kind === 'spend' ? '' : ' <span class="muted">' + money(e.min * rate / 60) + '</span>';
+      const when = fmt.date(e.day + 'T12:00:00') + (kind === 'snooze' ? ' ' + new Date(e.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '');
+      return '<div class="row gap item"><span class="grow small">' + when + '</span><span class="mono">' + val + '</span>' + tax +
+        '<button class="btn ghost del" data-del="' + e.id + '" aria-label="Delete entry">×</button></div>';
+    }).join('');
+  }
+
+  function paintGauge(bar, text, b, s) {
+    const pct = b.cap > 0 ? Math.min(1, b.spend / b.cap) : 0;
+    bar.querySelector('i').style.width = (pct * 100).toFixed(1) + '%';
+    bar.dataset.level = b.level;
+    text.textContent = b.cap > 0
+      ? money(b.spend) + ' of ' + money(b.cap) + ' cap (' + fmt.pct(b.spendPct) + ')' + (b.over > 0 ? ' · ' + money(b.over) + ' over' : ' · ' + money(b.cap - b.spend) + ' left')
+      : money(b.spend) + ' logged. Set a cap in Settings to see the gauge.';
+  }
+
+  function render() {
+    const d = store.get(), s = d.settings, b = bill(d, month), rate = Number(s.rate) || 0;
+    $('monthLabel').textContent = monthLabel(month);
+    $('next').disabled = month >= thisMonth();
+    $('total').textContent = money(b.total);
+    $('norate').hidden = rate > 0;
+    $('mSnooze').textContent = money(b.snoozeTax);
+    $('mSnoozeSub').textContent = fmt.plural(b.snoozes, 'snooze') + ' · ' + fmt.int(b.snoozeMin) + ' min';
+    $('mScroll').textContent = money(b.scrollTax);
+    $('mScrollSub').textContent = fmt.num(b.scrollMin / 60, 1) + ' h scrolled';
+    $('mOver').textContent = money(b.over);
+    $('mOverSub').textContent = b.cap > 0 ? money(b.spend) + ' of ' + money(b.cap) : 'no cap set';
+    paintGauge($('gBar'), $('gText'), b, s);
+    paintGauge($('pBar'), $('pText'), b, s);
+
+    const by = function (k) { return b.rows.filter(function (e) { return e.kind === k; }); };
+    $('sCount').textContent = fmt.int(b.snoozes); $('sMin').textContent = fmt.int(b.snoozeMin); $('sTax').textContent = money(b.snoozeTax);
+    $('sList').innerHTML = listHTML(by('snooze'), 'snooze', rate);
+    const days = new Set(by('scroll').map(function (e) { return e.day; })).size;
+    $('dMin').textContent = fmt.int(b.scrollMin); $('dTax').textContent = money(b.scrollTax);
+    $('dAvg').textContent = days ? '· avg ' + fmt.int(b.scrollMin / days) + ' min/day logged' : '';
+    $('dList').innerHTML = listHTML(by('scroll'), 'scroll', rate);
+    $('pList').innerHTML = listHTML(by('spend'), 'spend', rate);
+  }
+
+  function fillSettings() {
+    const s = store.get().settings;
+    $('setRate').value = s.rate || ''; $('setCap').value = s.cap || '';
+    $('setAmber').value = s.amberPct; $('setRed').value = s.redPct; $('setSnooze').value = s.snoozeMin;
+  }
+
+  $('saveSettings').addEventListener('click', function () {
+    const n = function (id, lo, hi, dflt) { const v = Number($(id).value); return isFinite(v) && v >= lo && v <= hi ? v : dflt; };
+    const cur = store.get().settings;
+    const amber = n('setAmber', 1, 200, 75), red = n('setRed', 1, 300, 100);
+    store.update(function (d) {
+      d.settings = { rate: n('setRate', 0, 100000, 0), cap: n('setCap', 0, 10000000, 0), amberPct: Math.min(amber, red), redPct: Math.max(amber, red), snoozeMin: Math.round(n('setSnooze', 1, 30, cur.snoozeMin || 9)) };
+    });
+    fillSettings(); toast('Settings saved');
   });
+
+  $('snoozeBtn').addEventListener('click', function () { add('snooze', Number(store.get().settings.snoozeMin) || 9); month = thisMonth(); toast('Snooze logged'); });
+  document.addEventListener('click', function (e) {
+    const u = e.target.closest('[data-undo]');
+    if (u) { toast(undoLast(u.dataset.undo) ? 'Removed last entry' : 'Nothing to undo'); return; }
+    const del = e.target.closest('[data-del]');
+    if (del && confirm('Delete this entry?')) remove(del.dataset.del);
+  });
+  $('scrollForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const m = Number($('scrollMin').value), day = $('scrollDay').value || fmt.day();
+    if (!(m > 0)) return;
+    add('scroll', m, day); month = day.slice(0, 7); $('scrollMin').value = ''; toast('Added ' + fmt.int(m) + ' min');
+  });
+  $('spendForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const a = Number($('spendAmt').value);
+    if (!(a > 0)) return;
+    add('spend', a); month = thisMonth(); $('spendAmt').value = ''; toast('Logged ' + money(a));
+  });
+  $('prev').addEventListener('click', function () { month = shiftMonth(month, -1); render(); });
+  $('next').addEventListener('click', function () { if (month < thisMonth()) { month = shiftMonth(month, 1); render(); } });
+
+  const url = new URL('./', location.href); url.search = 'log=snooze'; url.hash = '';
+  $('snoozeUrl').textContent = url.href;
+  $('copyUrl').addEventListener('click', function () {
+    (navigator.clipboard ? navigator.clipboard.writeText(url.href) : Promise.reject()).then(function () { toast('Link copied'); }, function () { toast('Copy failed; press and hold the link', true); });
+  });
+  $('scrollDay').value = fmt.day();
+
+  window.addEventListener('hashchange', showTab);
   store.subscribe(render);
-  mountBackup(document.getElementById('backup'), store, { onImport: render });
-  store.ready.then(render);
+  mountBackup($('backup'), store, { onImport: function () { fillSettings(); render(); } });
+  ready.then(function () {
+    const r = handleLogParam();
+    if (r) { toast(r.msg, !r.ok); if (r.ok) location.hash = '#snooze'; }
+    showTab(); fillSettings(); render();
+  });
 </script>
 </body>
 </html>

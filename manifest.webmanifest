@@ -1,6 +1,7 @@
 {
-  "name": "Comp Kit",
-  "short_name": "Comp Kit",
+  "name": "Tax Office",
+  "short_name": "Tax Office",
+  "description": "Virtual taxes on snoozes, scrolling and hobby spend. No real charges.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

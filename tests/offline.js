@@ -1,0 +1,126 @@
+// Tax Office smoke + offline test (Playwright, Chromium).
+// Run: npm i -D playwright && npx playwright install chromium && node tests/offline.js
+// Optional: CHROME=/path/to/chrome to use an existing browser binary.
+// Serves the repo under /tax-office/ like GitHub Pages does.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..');
+const BASE = '/tax-office/';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+
+function serve() {
+  const srv = http.createServer(function (req, res) {
+    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (!p.startsWith(BASE)) { res.writeHead(404); return res.end(); }
+    p = path.join(ROOT, p.slice(BASE.length));
+    if (!p.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+    if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, 'index.html');
+    if (!fs.existsSync(p)) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    fs.createReadStream(p).pipe(res);
+  });
+  return new Promise(function (r) { srv.listen(0, '127.0.0.1', function () { r(srv); }); });
+}
+
+let failures = 0;
+function check(name, ok, detail) {
+  console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' (' + detail + ')' : ''));
+  if (!ok) failures++;
+}
+
+(async function () {
+  const srv = await serve();
+  const origin = 'http://127.0.0.1:' + srv.address().port;
+  const url = origin + BASE;
+  const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  ctx.on('page', function (p) {
+    p.on('console', function (m) { if (m.type() === 'error') errors.push(m.text()); });
+    p.on('pageerror', function (e) { errors.push(String(e)); });
+  });
+  const page = await ctx.newPage();
+
+  // 1. Install + precache.
+  await page.goto(url);
+  await page.waitForFunction(function () { return navigator.serviceWorker && navigator.serviceWorker.controller; }, null, { timeout: 15000 }).catch(function () {});
+  await page.reload();
+  await page.waitForFunction(function () { return !!navigator.serviceWorker.controller; }, null, { timeout: 15000 });
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const version = /VERSION = '([^']+)'/.exec(sw)[1];
+  const assets = eval(/const ASSETS = (\[[\s\S]*?\]);/.exec(sw)[1]);
+  const missing = assets.filter(function (a) { const f = a === './' ? 'index.html' : a.endsWith('/') ? a + 'index.html' : a; return !fs.existsSync(path.join(ROOT, f)); });
+  check('every ASSETS entry exists on disk', missing.length === 0, missing.join(', '));
+  const cached = await page.evaluate(async function (v) { const c = await caches.open(v); return (await c.keys()).length; }, version);
+  check('SW precache count matches ASSETS', cached === assets.length, 'cache ' + cached + ' / assets ' + assets.length);
+
+  // 2. Settings: rate 30/hr, cap 100.
+  await page.goto(url + '#settings');
+  await page.fill('#setRate', '30'); await page.fill('#setCap', '100');
+  await page.click('#saveSettings');
+
+  // 3. ?log=snooze logs once, strips the param, and dedupes within 60 s.
+  await page.goto(url + '?log=snooze');
+  await page.waitForSelector('#sList .item');
+  const after = page.url();
+  check('?log=snooze param stripped', !/log=/.test(after), after);
+  await page.reload(); await page.waitForSelector('#sCount', { state: 'attached' });
+  await page.goto(url + '?log=snooze'); await page.waitForSelector('#sCount', { state: 'attached' });
+  const snoozes = await page.evaluate(function () { return JSON.parse(localStorage.getItem('tax-office:data')).data.log.filter(function (e) { return e.kind === 'snooze'; }).length; });
+  check('snooze logged exactly once (reload + repeat)', snoozes === 1, String(snoozes));
+  const total = await page.textContent('#total');
+  check('total = 9 min x $30/hr = $4.50', total === '$4.50', total);
+
+  // 4. Doom scroll entry.
+  await page.goto(url + '#scroll');
+  await page.fill('#scrollMin', '120'); await page.click('#scrollForm button[type=submit]');
+  await page.goto(url + '#office');
+  const total2 = await page.textContent('#total');
+  check('total adds 120 scroll min ($60)', total2 === '$64.50', total2);
+
+  // 5. Offline reload of both routes.
+  await ctx.setOffline(true);
+  await page.reload(); await page.waitForSelector('#total', { state: 'attached' });
+  check('offline reload: main page renders', (await page.textContent('#total')) === '$64.50');
+  const echo = await ctx.newPage();
+  await echo.setViewportSize({ width: 1280, height: 800 });
+  await echo.goto(url + 'echo/'); await echo.waitForSelector('#spent');
+  await echo.click('[data-amt="25"]'); await echo.click('[data-amt="100"]');
+  const spent = await echo.textContent('#spent');
+  check('offline /echo: taps log spend', spent === '$125', spent);
+  check('/echo over cap shows red', (await echo.getAttribute('#g', 'data-level')) === 'red');
+  const fits = await echo.evaluate(function () { return document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1; });
+  check('/echo fits 1280x800 without scrolling', fits);
+  await page.reload(); await page.waitForSelector('#total', { state: 'attached' });
+  check('over-cap $25 joins the total', (await page.textContent('#total')) === '$89.50', await page.textContent('#total'));
+  await ctx.setOffline(false);
+
+  // 6. Demo mode is isolated from real data.
+  const before = await page.evaluate(function () { return localStorage.getItem('tax-office:data'); });
+  await page.goto(url + '?demo=1'); await page.waitForSelector('.demo-banner');
+  await page.waitForFunction(function () { return document.getElementById('total').textContent !== '$0.00'; });
+  await page.goto(url + '?demo=1&log=snooze'); await page.waitForSelector('#sList .item');
+  const afterDemo = await page.evaluate(function () { return localStorage.getItem('tax-office:data'); });
+  check('demo mode never touches real data', before === afterDemo);
+  const demoEcho = await ctx.newPage();
+  await demoEcho.setViewportSize({ width: 1280, height: 800 });
+  await demoEcho.goto(url + 'echo/?demo=1'); await demoEcho.waitForSelector('.demo-banner');
+  const demoFits = await demoEcho.evaluate(function () { return document.documentElement.scrollHeight <= innerHeight + 1; });
+  check('/echo?demo=1 fits with the banner', demoFits);
+  if (process.env.SHOTS) {
+    await demoEcho.waitForTimeout(600);
+    await demoEcho.screenshot({ path: path.join(process.env.SHOTS, 'echo-demo.png') });
+    await page.goto(url + '?demo=1#office'); await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(process.env.SHOTS, 'phone-demo.png'), fullPage: true });
+    await page.goto(url + '?demo=1#help'); await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(process.env.SHOTS, 'phone-help.png'), fullPage: true });
+  }
+
+  check('no console errors', errors.length === 0, errors.join(' | '));
+  await browser.close(); srv.close();
+  console.log(failures ? failures + ' check(s) failed' : 'all checks passed');
+  process.exit(failures ? 1 : 0);
+})().catch(function (e) { console.error(e); process.exit(1); });

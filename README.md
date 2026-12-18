@@ -1,55 +1,27 @@
-# Comp Kit
+# Tax Office
 
-Static starter for small phone-first apps. Plain HTML/CSS/JS, no build step, no framework, no trackers, no external calls.
+One page, several meters, one monthly "total tax". It is a **virtual** tax: no real charges, no bank links, no accounts, no network calls. Built from [Comp Kit](https://github.com/thecomp-card-admin/comp-kit).
 
-What you get:
+- **Snooze Meter**: an iOS Shortcuts automation (Alarm → Is Snoozed → Open URLs) opens `?log=snooze`. Tax = snooze minutes × your hourly rate. Setup steps are on the app's Help tab.
+- **Doom Scroll Tax**: type the day's Screen Time minutes. Tax = minutes × hourly rate.
+- **Spend Gauge**: hobby spend vs a monthly cap you set, amber/red thresholds. Only spend over the cap counts toward the tax. Big-tap Echo Show 8 layout at `/echo/`.
 
-- Installable PWA with a service worker, so it works offline on GitHub Pages
-- `kit/store.js`: localStorage wrapper with a versioned schema, migrations, and JSON export/import
-- `kit/backup.js`: Export / Import / Reset panel, plus a demo banner and toast
-- `/echo/`: big-tap, high-contrast landscape layout for a 1280x800 Echo Show 8 in Silk
-- Demo mode: `?demo=1` loads `demo/seed.json` into sessionStorage and never touches real data
-- `kit/fmt.js`: number, percent, money, compact and local-date helpers
-- `kit/kit.css`: dark theme, system fonts
+Your rate, cap and logs live in this browser's localStorage only. Nothing personal is in this repo. `?demo=1` loads fake data (demo rate $20/hr, cap $300) into sessionStorage for screen recordings.
 
-## Start a new app from this template
-
-1. On GitHub: **Use this template → Create a new repository**. Public repo if you want free Pages.
-2. Clone it next to your other app repos (not inside OneDrive).
-3. Rename the app:
-   - `app.js`: set `app:` in `createStore` to a new short id (it is the storage key and the backup id). Set `schema: 1`, your `defaults`, and remove the example migration.
-   - `manifest.webmanifest`: `name`, `short_name`, colors.
-   - `index.html` / `echo/index.html`: title and content.
-   - `sw.js`: set `VERSION` to `<app>-v0.1.0` and list every file in `ASSETS`.
-   - `icons/`: replace the PNGs (192, 512, maskable 512) and `icon.svg`.
-4. Replace `demo/seed.json` with fake data in the shape of your `defaults` (`{ "schema": 1, "data": { ... } }`).
-5. Settings → Pages → Deploy from branch → `main` / root. URL: `https://<user>.github.io/<repo>/`.
-
-## Rules that keep it working
-
-- Use relative paths everywhere (`kit/kit.css`, `../sw.js`). Pages serves the app under `/<repo>/`.
-- Every deploy: bump `VERSION` in `sw.js`. Phones keep the old cache until it changes.
-- Add any new file to `ASSETS` in `sw.js`, or it will not load offline.
-- Changing the shape of saved data: bump `schema` and add `migrate[oldSchema] = (data) => newData`. Never edit old migrations.
-- Data lives on one device. Tell users to export backups.
-
-## Storage API
-
-```js
-import { createStore } from './kit/store.js';
-const store = createStore({ app: 'my-app', schema: 1, defaults: { items: [] }, migrate: {}, demoSeedUrl: 'demo/seed.json' });
-await store.ready;            // demo seed loaded (no-op otherwise)
-store.get();                  // current data
-store.update(d => { d.items.push(x); });
-store.subscribe(render);      // called after every save
-store.download();             // backup file
-store.importJSON(text);       // { ok, error }
-store.demo;                   // true when ?demo=1
-```
-
-## Local test
-
+## Run locally
 ```
 python -m http.server 8000
 ```
-Open `http://localhost:8000/`. Service workers need `localhost` or HTTPS.
+Open `http://localhost:8000/`.
+
+## Test
+```
+npm install
+npx playwright install chromium
+npm test
+```
+`tests/offline.js` serves the repo under `/tax-office/` (like GitHub Pages) and checks: every precached file exists, SW cache count equals `ASSETS`, `?log=snooze` logs once and strips the param, the tax math, offline reload of `/` and `/echo/`, `/echo/` fits 1280x800, demo isolation, and no console errors.
+
+## Deploy rules (from Comp Kit)
+- Bump `VERSION` in `sw.js` on every deploy and add any new file to `ASSETS`.
+- Relative paths only.

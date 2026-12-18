@@ -1,9 +1,152 @@
 {
-  "schema": 2,
-  "data": {
-    "tallies": [
-      { "id": "a", "name": "Reps", "n": 1240 },
-      { "id": "b", "name": "Cards ripped", "n": 87 }
-    ]
-  }
+ "schema": 1,
+ "data": {
+  "settings": {
+   "rate": 20,
+   "cap": 300,
+   "amberPct": 75,
+   "redPct": 100,
+   "snoozeMin": 9
+  },
+  "log": [
+   {
+    "id": "demo1",
+    "kind": "snooze",
+    "ago": 0,
+    "min": 9
+   },
+   {
+    "id": "demo2",
+    "kind": "snooze",
+    "ago": 1,
+    "min": 9
+   },
+   {
+    "id": "demo3",
+    "kind": "snooze",
+    "ago": 1,
+    "min": 9
+   },
+   {
+    "id": "demo4",
+    "kind": "snooze",
+    "ago": 2,
+    "min": 9
+   },
+   {
+    "id": "demo5",
+    "kind": "snooze",
+    "ago": 4,
+    "min": 9
+   },
+   {
+    "id": "demo6",
+    "kind": "snooze",
+    "ago": 4,
+    "min": 9
+   },
+   {
+    "id": "demo7",
+    "kind": "snooze",
+    "ago": 4,
+    "min": 9
+   },
+   {
+    "id": "demo8",
+    "kind": "snooze",
+    "ago": 6,
+    "min": 9
+   },
+   {
+    "id": "demo9",
+    "kind": "snooze",
+    "ago": 7,
+    "min": 9
+   },
+   {
+    "id": "demo10",
+    "kind": "snooze",
+    "ago": 9,
+    "min": 9
+   },
+   {
+    "id": "demo11",
+    "kind": "scroll",
+    "ago": 0,
+    "min": 95
+   },
+   {
+    "id": "demo12",
+    "kind": "scroll",
+    "ago": 1,
+    "min": 140
+   },
+   {
+    "id": "demo13",
+    "kind": "scroll",
+    "ago": 2,
+    "min": 62
+   },
+   {
+    "id": "demo14",
+    "kind": "scroll",
+    "ago": 3,
+    "min": 180
+   },
+   {
+    "id": "demo15",
+    "kind": "scroll",
+    "ago": 5,
+    "min": 110
+   },
+   {
+    "id": "demo16",
+    "kind": "scroll",
+    "ago": 6,
+    "min": 75
+   },
+   {
+    "id": "demo17",
+    "kind": "scroll",
+    "ago": 8,
+    "min": 130
+   },
+   {
+    "id": "demo18",
+    "kind": "spend",
+    "ago": 0,
+    "amt": 25
+   },
+   {
+    "id": "demo19",
+    "kind": "spend",
+    "ago": 1,
+    "amt": 60
+   },
+   {
+    "id": "demo20",
+    "kind": "spend",
+    "ago": 3,
+    "amt": 40
+   },
+   {
+    "id": "demo21",
+    "kind": "spend",
+    "ago": 5,
+    "amt": 15
+   },
+   {
+    "id": "demo22",
+    "kind": "spend",
+    "ago": 6,
+    "amt": 80
+   },
+   {
+    "id": "demo23",
+    "kind": "spend",
+    "ago": 9,
+    "amt": 24.99
+   }
+  ]
+ }
 }

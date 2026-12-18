@@ -4,34 +4,89 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
-<title>Comp Kit · Echo</title>
+<title>Tax Office · Spend Gauge</title>
 <link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../kit/kit.css">
 <style>
-  .tally { display: flex; flex-direction: column; justify-content: center; gap: 16px; background: var(--surface); border: 2px solid var(--line); border-radius: 24px; padding: 24px; }
-  .tally .name { font-size: 2rem; font-weight: 700; }
-  .tally .btn { font-size: 2.2rem; min-height: 140px; }
+  .wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; padding: 20px; }
+  .panel { background: var(--surface); border: 2px solid var(--line); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; min-height: 0; }
+  .gaugebox { align-items: center; justify-content: center; text-align: center; }
+  svg.g { width: 100%; max-width: 640px; height: auto; }
+  .g .track { stroke: var(--surface-2); }
+  .g .fill { transition: stroke-dashoffset .4s ease, stroke .2s; }
+  .g[data-level=green] .fill, .g[data-level=none] .fill { stroke: var(--good); }
+  .g[data-level=amber] .fill { stroke: var(--warn); }
+  .g[data-level=red] .fill { stroke: var(--bad); }
+  .spent { font-size: 62px; font-weight: 800; fill: var(--text); font-family: var(--font); font-variant-numeric: tabular-nums; }
+  .of { font-size: 1.6rem; color: var(--muted); margin-top: 10px; }
+  .status { font-size: 1.6rem; font-weight: 700; margin-top: 14px; min-height: 2.2rem; }
+  .status[data-level=amber] { color: var(--warn); } .status[data-level=red] { color: var(--bad); } .status[data-level=green] { color: var(--good); }
+  .taps { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; flex: 1; }
+  .taps .btn { font-size: 2.2rem; min-height: 0; height: 100%; }
+  .taps .btn.ghost { font-size: 1.5rem; }
+  .tax { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .tax b { font-size: 2.4rem; font-variant-numeric: tabular-nums; }
+  .tax span { font-size: 1.2rem; color: var(--muted); }
+  .flash { animation: fl .35s ease; } @keyframes fl { from { background: var(--surface-2); } to { background: var(--surface); } }
 </style>
 </head>
 <body>
-<div class="echo-grid" id="grid"></div>
+<div class="wrap">
+  <div class="panel gaugebox" id="gp">
+    <svg class="g" id="g" viewBox="0 0 400 230" role="img" aria-label="Hobby spend gauge">
+      <path class="track" d="M30 210 A170 170 0 0 1 370 210" fill="none" stroke-width="34" stroke-linecap="round"/>
+      <path class="fill" id="arc" d="M30 210 A170 170 0 0 1 370 210" fill="none" stroke-width="34" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+      <text id="spent" x="200" y="190" text-anchor="middle" class="spent">$0</text>
+    </svg>
+    <div class="of" id="of">set a cap</div>
+    <div class="status" id="status"></div>
+  </div>
+  <div class="panel">
+    <div class="tax"><span>Total tax · <span id="mon"></span></span><b id="tax">$0</b></div>
+    <div class="taps" id="taps">
+      <button class="btn" data-amt="5">+$5</button>
+      <button class="btn" data-amt="10">+$10</button>
+      <button class="btn" data-amt="20">+$20</button>
+      <button class="btn" data-amt="25">+$25</button>
+      <button class="btn" data-amt="50">+$50</button>
+      <button class="btn" data-amt="100">+$100</button>
+      <button class="btn ghost" id="undo">Undo</button>
+      <a class="btn ghost" id="full" href="../#spend">Full app</a>
+      <button class="btn ghost" id="snz">Snooze</button>
+    </div>
+  </div>
+</div>
 <script type="module">
-  import { store, bump, fmt } from '../app.js';
-  import { demoBanner } from '../kit/backup.js';
+  import { store, ready, add, undoLast, bill, money, monthLabel, thisMonth } from '../app.js';
+  import { demoBanner, toast } from '../kit/backup.js';
   import { registerSW } from '../kit/pwa.js';
   demoBanner(store);
   registerSW('../sw.js', '../');
+  const $ = function (id) { return document.getElementById(id); };
+  if (store.demo) $('full').href = '../?demo=1#spend';
   function render() {
-    document.getElementById('grid').innerHTML = store.get().tallies.slice(0, 2).map(function (t) {
-      return '<div class="tally"><div class="row between"><span class="name">' + t.name + '</span><span class="stat">' + fmt.int(t.n) + '</span></div>' +
-        '<button class="btn" data-id="' + t.id + '">+1</button></div>';
-    }).join('');
+    const d = store.get(), b = bill(d, thisMonth());
+    const pct = b.cap > 0 ? Math.min(1, b.spend / b.cap) : 0;
+    $('arc').setAttribute('stroke-dashoffset', String(100 - pct * 100));
+    $('g').dataset.level = b.level; $('status').dataset.level = b.level;
+    $('spent').textContent = money(b.spend).replace(/\.00$/, '');
+    $('of').textContent = b.cap > 0 ? 'of ' + money(b.cap).replace(/\.00$/, '') + ' cap' : 'set a cap in the full app';
+    $('status').textContent = b.cap > 0 ? (b.over > 0 ? money(b.over) + ' over cap' : money(b.cap - b.spend) + ' left') : '';
+    $('tax').textContent = money(b.total);
+    $('mon').textContent = monthLabel(thisMonth()).split(' ')[0];
   }
-  document.getElementById('grid').addEventListener('click', function (e) {
-    const b = e.target.closest('button[data-id]'); if (b) bump(b.dataset.id, 1);
+  $('taps').addEventListener('click', function (e) {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.amt) { add('spend', Number(b.dataset.amt)); toast('+' + money(Number(b.dataset.amt))); }
+    else if (b.id === 'undo') toast(undoLast('spend') ? 'Removed last spend' : 'Nothing to undo');
+    else if (b.id === 'snz') { add('snooze', Number(store.get().settings.snoozeMin) || 9); toast('Snooze logged'); }
+    $('gp').classList.remove('flash'); void $('gp').offsetWidth; $('gp').classList.add('flash');
   });
   store.subscribe(render);
-  store.ready.then(render);
+  // Keep the month fresh if the Echo stays on this page past midnight.
+  setInterval(render, 60000);
+  ready.then(render);
 </script>
 </body>
 </html>

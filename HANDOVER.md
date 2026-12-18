@@ -1,22 +1,17 @@
-# HANDOVER: Comp Kit v0 (2026-12-18)
+# HANDOVER: Tax Office v0 (2026-12-18)
 
 ## Built
-- Static template, no build step. Files: `index.html` (Tally demo), `app.js`, `echo/index.html`, `kit/{store,fmt,pwa,backup}.js`, `kit/kit.css`, `sw.js`, `manifest.webmanifest`, `demo/seed.json`, `icons/`.
-- PWA: manifest + service worker (network-first for pages, cache-first for assets, versioned cache, old caches deleted on activate). Reloads once only when an update takes over, not on first install.
-- Storage adapter: versioned envelope `{app, schema, updatedAt, data}`, ordered migrations, corrupt-data copy kept, in-memory fallback if storage is blocked, `navigator.storage.persist()` request.
-- Export/import: JSON backup file named `<app>-backup-YYYY-MM-DD.json`; import checks the app id and migrates older schemas.
-- Demo mode: `?demo=1` uses sessionStorage under `<app>:demo`, seeded from `demo/seed.json`, with a banner.
-- `/echo/`: 1280x800 landscape, 96px tap targets, black background.
-- Tested in headless Chrome: phone 390x844, Echo 1280x800, offline reload, schema 1→2 migration, demo isolation, export.
+- From Comp Kit v0 (kit/ copied unchanged). Storage key `tax-office:data`, schema 1: `{ settings: {rate, cap, amberPct, redPct, snoozeMin}, log: [{id, at, day, kind: snooze|scroll|spend, min|amt}] }`.
+- Tabs: Office (monthly bill, month picker), Snooze, Scroll, Spend, Settings (+ backup), Help (Shortcuts steps, math, privacy).
+- `?log=snooze` (optional `&min=N`): logs once, strips the param with replaceState, ignores a repeat within 60 s. Works in demo mode too (`?demo=1&log=snooze`).
+- Total tax = snooze min × rate/60 + scroll min × rate/60 + spend over cap. Spend under the cap is not taxed.
+- `/echo/`: semicircle gauge (green/amber/red), +$5/10/20/25/50/100, Undo, Snooze, link to full app. Fits 1280x800.
+- Demo seed uses `ago` (days before today) and is clamped to the current month, so demo footage always shows a full month.
 
-## Next
-- Use it as the base for each new app (Blue Team Arcade is the first).
-- If a second app needs shared state across devices, decide then (artifact db or a sync file); out of scope for v0.
+## Tested (tests/offline.js, headless Chromium)
+- 14/14 checks pass: precache 17/17, snooze dedupe, math, offline `/` and `/echo/`, echo fit, demo isolation, no console errors.
 
 ## Known gaps
-- Not tested on a real Echo Show 8 / Silk or on iOS Safari yet.
-- iOS has no install prompt; users add to Home Screen from the Share menu.
-- Keyboard focus and reduced motion checked in CSS only, not with a screen reader.
-
-## Update the kit
-Change files in `kit/`, then copy them into apps that use the kit. Apps do not pull kit updates automatically.
+- Not tested on a real iPhone Shortcut run or on the Echo's Silk yet.
+- If the phone is locked when snooze fires, iOS may open the URL only after unlock; the entry is stamped at open time.
+- v2 meters (Delivery, Bulk, Unspent, Paid Off, Cooldown Cart, Remorse Ghost) not started; slot 1/10–1/16.
