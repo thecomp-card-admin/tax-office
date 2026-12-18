@@ -87,7 +87,7 @@
   <section data-tab="spend" class="stack" hidden>
     <div class="card">
       <h1>Spend Gauge</h1>
-      <p class="muted small">Hobby spend vs the monthly cap you set. Only the part over the cap counts toward the tax. Big-tap version for the Echo: <a href="echo/">/echo</a>.</p>
+      <p class="muted small">Hobby spend vs the monthly cap you set. Type a monthly estimate, log buys, or both: the gauge uses whichever is larger, never the two added. The part over the cap joins the total only if you turn that on in Settings. Big-tap version for the Echo: <a href="echo/">/echo</a>.</p>
       <div class="bar gauge" id="pBar"><i></i></div>
       <p class="small" id="pText"></p>
       <form id="spendForm" class="row wrap gap">
@@ -95,6 +95,11 @@
         <button class="btn" type="submit">File spend</button>
         <button class="btn ghost" type="button" data-undo="spend">Void last</button>
       </form>
+      <form id="estForm" class="row wrap gap">
+        <label class="small">Estimate for <span id="estMonth"></span> $ <input type="number" id="estAmt" min="0" step="1" inputmode="decimal" style="width:8rem"></label>
+        <button class="btn" type="submit">Save estimate</button>
+      </form>
+      <p class="small muted" id="estText"></p>
     </div>
     <div class="card"><h2>This month</h2><div id="pList" class="list"></div></div>
   </section>
@@ -108,6 +113,7 @@
       <label class="field">Amber at (% of cap) <input type="number" id="setAmber" min="1" max="200" step="1" inputmode="numeric"></label>
       <label class="field">Red at (% of cap) <input type="number" id="setRed" min="1" max="300" step="1" inputmode="numeric"></label>
       <label class="field">Snooze length (min) <input type="number" id="setSnooze" min="1" max="30" step="1" inputmode="numeric"></label>
+      <label class="row gap small"><input type="checkbox" id="setCountOver"> Count hobby spend over the cap in the total (off = the gauge is for watching only)</label>
       <button class="btn" id="saveSettings">Save</button>
     </div>
     <div class="card"><h2>Backup</h2><div id="backup"></div></div>
@@ -139,12 +145,18 @@
       </ol>
       <div class="row gap wrap"><code class="mono small" id="scrollUrl"></code><button class="btn ghost" id="copyScroll">Copy</button></div>
       <p class="small muted">Read the number from Settings › Screen Time first. Filing the same day again replaces that day's number. To file a past day add <code>&amp;day=YYYY-MM-DD</code>. Back-history: the Scroll tab's Backfill box takes the last ~4 weeks.</p>
+      <h2>Backfill the last ~4 weeks (iPhone)</h2>
+      <p class="small muted">No Shortcut can read Screen Time; these only save typing. Both end by opening one link that files every day at once: <code>?log=scroll&amp;batch=2026-12-01:145,2026-12-02:190,…</code>. Same day again = the newer number wins. The Backfill box on the Scroll tab still works too.</p>
+      <h2>Shortcut copy-ins (iOS 27 "Describe a Shortcut")</h2>
+      <p class="small muted">Shortcuts → <b>+</b> → <b>Describe a Shortcut</b> (Apple Intelligence; iPhone 15 Pro or newer). Paste one prompt. If the result is wrong, try the other one. Check the actions before you save. If it won't set up the automation, keep the shortcut and add the automation by hand (steps above) with the action <b>Run Shortcut</b>.</p>
+      <div id="copyins" class="stack"></div>
       <h2>How the total is figured</h2>
       <ul class="small">
         <li>Snooze tax = snooze minutes × hourly rate ÷ 60.</li>
         <li>Doom Scroll tax = Screen Time minutes × hourly rate ÷ 60.</li>
-        <li>Over-Cap tax = hobby spend above your monthly cap (spend under the cap is not taxed).</li>
-        <li>Total tax = the three added up, per calendar month.</li>
+        <li>Hobby spend = the larger of what you logged and your monthly estimate.</li>
+        <li>Over-Cap tax = hobby spend above your monthly cap. It joins the total only if Settings → "Count hobby spend over the cap" is on (off by default).</li>
+        <li>Total tax = snooze + doom scroll (+ over-cap when on), per calendar month.</li>
       </ul>
       <h2>Privacy</h2>
       <p class="small">No account, no bank link, no tracking, no network calls. Your rate, cap and logs live in this browser's storage. Export a backup in Settings; clearing Safari data erases it. <a href="?demo=1">Demo mode</a> uses fake numbers and never touches your data.</p>
@@ -153,7 +165,9 @@
 </main>
 <footer class="footer">Office of Habit Revenue · virtual taxes only, no real charges · records stay on this device</footer>
 <script type="module">
-  import { store, ready, add, remove, undoLast, bill, handleLogParam, importScroll, money, monthLabel, shiftMonth, thisMonth, fmt } from './app.js';
+  import { store, ready, add, remove, undoLast, bill, handleLogParam, importScroll, setEstimate, money, monthLabel, shiftMonth, thisMonth, fmt } from './app.js';
+  import { COPYINS } from './copyins.js';
+  import { wireSwipe } from './kit/swipe.js';
   import { mountBackup, demoBanner, toast } from './kit/backup.js';
   import { registerSW, wireInstall, wireOnline } from './kit/pwa.js';
 
@@ -161,6 +175,7 @@
   wireInstall(document.getElementById('install'));
   wireOnline(document.getElementById('net'));
   registerSW('sw.js');
+  wireSwipe({ ignore: '.copyin pre' });
 
   const $ = function (id) { return document.getElementById(id); };
   let month = thisMonth();
@@ -212,7 +227,12 @@
     $('mScroll').textContent = money(b.scrollTax);
     $('mScrollSub').textContent = fmt.num(b.scrollMin / 60, 1) + ' h scrolled';
     $('mOver').textContent = money(b.over);
-    $('mOverSub').textContent = b.cap > 0 ? money(b.spend) + ' of ' + money(b.cap) : 'no cap set';
+    $('mOverSub').textContent = (b.cap > 0 ? money(b.spend) + ' of ' + money(b.cap) : 'no cap set') + (b.overInTotal ? '' : ' · not in total');
+    $('estMonth').textContent = monthLabel(month);
+    if (document.activeElement !== $('estAmt')) $('estAmt').value = b.est || '';
+    $('estText').textContent = b.est > 0
+      ? (b.spendSrc === 'estimate' ? 'Gauge uses your estimate (' + money(b.est) + '); logged so far ' + money(b.logged) + '.' : 'Gauge uses logged spend (' + money(b.logged) + '), above your estimate of ' + money(b.est) + '.')
+      : 'No estimate for this month. The gauge uses logged spend.';
     paintGauge($('gBar'), $('gText'), b, s);
     paintGauge($('pBar'), $('pText'), b, s);
 
@@ -230,6 +250,7 @@
     const s = store.get().settings;
     $('setRate').value = s.rate || ''; $('setCap').value = s.cap || '';
     $('setAmber').value = s.amberPct; $('setRed').value = s.redPct; $('setSnooze').value = s.snoozeMin;
+    $('setCountOver').checked = !!s.countOver;
   }
 
   $('saveSettings').addEventListener('click', function () {
@@ -237,7 +258,7 @@
     const cur = store.get().settings;
     const amber = n('setAmber', 1, 200, 75), red = n('setRed', 1, 300, 100);
     store.update(function (d) {
-      d.settings = { rate: n('setRate', 0, 100000, 0), cap: n('setCap', 0, 10000000, 0), amberPct: Math.min(amber, red), redPct: Math.max(amber, red), snoozeMin: Math.round(n('setSnooze', 1, 30, cur.snoozeMin || 9)) };
+      d.settings = { rate: n('setRate', 0, 100000, 0), cap: n('setCap', 0, 10000000, 0), amberPct: Math.min(amber, red), redPct: Math.max(amber, red), snoozeMin: Math.round(n('setSnooze', 1, 30, cur.snoozeMin || 9)), countOver: $('setCountOver').checked };
     });
     fillSettings(); toast('Settings on file');
   });
@@ -261,6 +282,12 @@
     if (!(a > 0)) return;
     add('spend', a); month = thisMonth(); $('spendAmt').value = ''; toast('Filed: ' + money(a));
   });
+  $('estForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const v = Number($('estAmt').value);
+    if (!(v >= 0) || v > 10000000) return;
+    setEstimate(month, v); $('estAmt').blur(); toast(v > 0 ? 'Estimate on file: ' + money(v) : 'Estimate cleared');
+  });
   $('prev').addEventListener('click', function () { month = shiftMonth(month, -1); render(); });
   $('next').addEventListener('click', function () { if (month < thisMonth()) { month = shiftMonth(month, 1); render(); } });
 
@@ -274,6 +301,17 @@
   $('scrollUrl').textContent = surl.href;
   $('copyScroll').addEventListener('click', function () {
     (navigator.clipboard ? navigator.clipboard.writeText(surl.href) : Promise.reject()).then(function () { toast('Link copied'); }, function () { toast('Copy failed; press and hold the link', true); });
+  });
+  const base = new URL('./', location.href); base.search = ''; base.hash = '';
+  $('copyins').innerHTML = COPYINS.map(function (c, i) {
+    return '<div class="copyin card"><p class="small"><b>' + c.title + '</b> · ' + c.which + '</p><pre class="mono small" id="ci' + i + '"></pre>' +
+      '<button class="btn ghost" data-ci="' + i + '" type="button">Copy</button>' + (c.after ? '<p class="small muted">' + c.after + '</p>' : '') + '</div>';
+  }).join('');
+  COPYINS.forEach(function (c, i) { $('ci' + i).textContent = c.text.split('{URL}').join(base.href); });
+  $('copyins').addEventListener('click', function (e) {
+    const b = e.target.closest('[data-ci]'); if (!b) return;
+    const t = $('ci' + b.dataset.ci).textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Prompt copied'); }, function () { toast('Copy failed; press and hold the text', true); });
   });
   function backfill(text) {
     const r = importScroll(text);

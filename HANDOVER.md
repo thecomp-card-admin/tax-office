@@ -26,3 +26,12 @@
 ## Open
 - Hobby allowance (Spend Gauge) purpose under review with VP: manual logging duplicates Monarch/Viceroy. Options in the 12-18 brain note.
 - Nightly Shortcut and Silk not yet tested on device (HQ ask ops-device-checks-slate).
+
+## v0.3 (2026-12-18, VP decisions 16:20 + 16:24)
+- Hobby allowance optional: Settings "Count hobby spend over the cap in the total" (`settings.countOver`, default **off**). Office meter says "not in total" when off.
+- Monthly estimate: Spend tab, per month (`est['YYYY-MM']`). Gauge spend = the larger of logged spend and the estimate (never added).
+- `?log=scroll&batch=YYYY-MM-DD:min,...` files many days in one link (max 62; junk and 0 skipped; same day replaces).
+- Scroll entries are one per day with a fixed id `scroll-YYYY-MM-DD` (schema 2; migration keeps the newest line when a day had two). The Scroll form now replaces the day too.
+- Help: 6 copy-ins for the iOS 27 "Describe a Shortcut" builder, two per Shortcut (File Snooze, File Screen Time nightly, Backfill: prompt loop / screenshots → Extract Text → Use Model). `copyins.js`; URL filled at runtime.
+- Swipe: Comp Kit v0.3 `kit/swipe.js` (left = next tab).
+- Tests: 42/42 (`CHROME=/usr/bin/google-chrome node tests/offline.js` in the cloud workspace).
