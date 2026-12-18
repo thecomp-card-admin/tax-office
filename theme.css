@@ -1,23 +1,65 @@
-/* theme.css: this app's identity. Linked after kit/kit.css on every page (index + /echo/).
-   Copy this file into a new app and change it; never edit kit/kit.css for one app.
-   The identity rule (VP 2026-12-18): every app gets its own look, feel and name voice.
-   Stock Comp Kit styling is not a finished app.
-
-   Hooks (all optional, defaults live in kit/kit.css):
-     color   --bg --surface --surface-2 --line --text --muted --accent --accent-ink
-             --warn --bad --good --focus --topbar-bg --demo-bg --demo-ink
-     type    --font --font-display --mono --display-weight --display-case --display-spacing
-     shape   --radius --btn-radius --tab-radius --border-w --card-shadow --btn-shadow
-             --btn-case --btn-spacing
-     art     --page-art --card-art  (CSS gradients only; no image downloads, no webfonts)
-     size    --tap (phone >= 44px, echo >= 88px)
-   Rules: keep text contrast >= 4.5:1 and the demo banner readable; system fonts only.
-   Also set theme_color/background_color in manifest.webmanifest and <meta name="theme-color">. */
-
+/* Tax Office identity: CITY HALL. "Office of Habit Revenue": manila forms, numbered lines,
+   green-bar ledger, blue rubber stamps, brass seal. System fonts only (Georgia + Courier). */
 :root {
-  /* Example: leave empty to keep the kit default. */
+  --bg: #13241c; --surface: #efe3c2; --surface-2: #e2d3ab; --line: #9c8a5c;
+  --text: #1e2a22; --muted: #4f5a48; --accent: #1f4f3a; --accent-ink: #f6efd9;
+  --warn: #8a5100; --bad: #a3221b; --good: #1f6b43; --focus: #d9a520;
+  --ink: #23468c; --brass: #d9a520; --paper-hi: #fbf5e3;
+  --topbar-bg: #0e1b15; --demo-bg: #ffd84a; --demo-ink: #1a1200;
+  --font: Georgia, "Times New Roman", Times, serif;
+  --font-display: Georgia, "Times New Roman", serif; --display-case: uppercase; --display-spacing: .06em; --display-weight: 700;
+  --mono: "Courier New", Courier, ui-monospace, monospace;
+  --radius: 4px; --btn-radius: 4px; --tab-radius: 4px 4px 0 0; --border-w: 2px;
+  --btn-case: uppercase; --btn-spacing: .06em;
+  --card-shadow: 3px 3px 0 #0b1610;
+  --page-art: repeating-linear-gradient(135deg, rgba(255,255,255,.025) 0 2px, transparent 2px 9px);
+  color-scheme: light dark;
 }
+.topbar { color: #f1e6c6; border-bottom: 3px double var(--brass); }
+.topbar .brand { display: flex; align-items: center; gap: .55em; }
+.topbar .brand::before { content: ""; flex: none; width: 1.5em; height: 1.5em; border-radius: 50%; border: 2px solid var(--brass);
+  background: radial-gradient(circle, var(--brass) 0 20%, transparent 21% 54%, var(--brass) 55% 59%, transparent 60%); }
+.topbar .sub { display: block; font-family: var(--mono); font-size: .62rem; letter-spacing: .14em; color: #b7ab86; text-transform: uppercase; }
+.pill { background: #1c3329; color: #cfc39f; border-color: #3c5546; }
+.tabs { background: #0e1b15; padding-bottom: 0; border-bottom: 2px solid var(--line); }
+.tabs a { color: #c9bd99; font-family: var(--font-display); text-transform: uppercase; font-size: .78rem; letter-spacing: .08em; border: 2px solid transparent; border-bottom: 0; }
+.tabs a[aria-current=page] { background: var(--surface); color: var(--text); border-color: var(--line); }
+.month { color: #f1e6c6; font-family: var(--font-display); letter-spacing: .05em; }
+.month .btn.ghost { color: #f1e6c6; border-color: #4d6656; }
+.card { border-color: var(--line); color: var(--text); position: relative; }
+.card > h1:first-child, .card > h2:first-child, .row.between > h2 { border-bottom: 2px solid var(--text); padding-bottom: .3rem; flex: 1; }
+.bill { background-image: linear-gradient(90deg, transparent 0 2.2rem, rgba(163,34,27,.4) 2.2rem calc(2.2rem + 2px), transparent 0); padding-left: 3rem; }
+.bill .muted.small:first-child { font-family: var(--mono); text-transform: uppercase; letter-spacing: .08em; border-bottom: 2px solid var(--text); padding-bottom: .3rem; }
+.bill .big { font-family: var(--mono); font-size: 2.8rem; }
+.meters { counter-reset: line; }
+.meter { counter-increment: line; }
+.meter > .muted.small:first-child::before { content: "LINE " counter(line) " \2014  "; font-family: var(--mono); color: var(--bad); }
+.stamp { display: inline-block; border: 3px solid var(--ink); color: var(--ink); padding: .1rem .6rem; font-family: var(--font-display); font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  transform: rotate(-6deg); border-radius: 6px; opacity: .9; font-size: 1rem; background: var(--surface); pointer-events: none; }
+.stamp[data-tone=bad] { border-color: var(--bad); color: var(--bad); }
+.stamp[data-tone=good] { border-color: var(--good); color: var(--good); }
+.bill { padding-bottom: 3.4rem; }
+.bill .stamp { position: absolute; right: 16px; top: auto; bottom: 16px; }
+.list .item { padding: .4rem; border-bottom: 0; font-family: var(--mono); font-size: .92rem; }
+.list .item:nth-child(odd) { background: rgba(31,107,67,.13); }
+.bar { border-radius: 2px; border: 2px solid var(--text); background: var(--paper-hi); height: 18px; }
+.bar > i { border-radius: 0; }
+.warnbox { color: var(--bad); border-color: var(--bad); }
+.footer { color: #a99d7c; border-top: 3px double var(--brass); }
+input, select, textarea { background: var(--paper-hi); color: var(--text); border: 0; border-bottom: 2px solid var(--text); border-radius: 0; font-family: var(--mono); }
+.help code { background: var(--paper-hi); border: 1px dashed var(--line); }
+.toast { background: var(--surface); color: var(--text); border: 3px solid var(--ink); font-family: var(--mono); }
+.toast.bad { border-color: var(--bad); }
 
+/* Echo Show 8 */
 .echo {
-  /* Echo Show 8 overrides (1280x800, Silk). */
+  --bg: #0e1b15; --surface: #efe3c2; --surface-2: #d9c89a; --line: #1e2a22; --text: #141c17; --muted: #3f4a3e; --tap: 96px;
 }
+.echo .panel { border: 3px solid #1e2a22 !important; border-radius: 6px !important; box-shadow: 6px 6px 0 #05100b; position: relative; }
+.echo .taps .btn { border-radius: 6px; }
+.echo .taps .btn.ghost { border: 3px solid #1e2a22; color: #1e2a22; }
+.echo .tax { border-bottom: 3px double #1e2a22; padding-bottom: 10px; }
+.echo .tax span { font-family: var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.echo .g .track { stroke: #d9c89a; }
+.echo .spent { font-family: var(--mono); }
+.echo .gaugebox .stamp { position: absolute; right: 28px; top: 26px; font-size: 1.6rem; }

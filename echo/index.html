@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
-<title>Tax Office · Spend Gauge</title>
+<meta name="theme-color" content="#0e1b15">
+<title>Office of Habit Revenue · Allowance</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../kit/kit.css">
@@ -35,16 +35,17 @@
 <body>
 <div class="wrap">
   <div class="panel gaugebox" id="gp">
-    <svg class="g" id="g" viewBox="0 0 400 230" role="img" aria-label="Hobby spend gauge">
+    <svg class="g" id="g" viewBox="0 0 400 230" role="img" aria-label="Hobby allowance gauge">
       <path class="track" d="M30 210 A170 170 0 0 1 370 210" fill="none" stroke-width="34" stroke-linecap="round"/>
       <path class="fill" id="arc" d="M30 210 A170 170 0 0 1 370 210" fill="none" stroke-width="34" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
       <text id="spent" x="200" y="190" text-anchor="middle" class="spent">$0</text>
     </svg>
     <div class="of" id="of">set a cap</div>
     <div class="status" id="status"></div>
+    <span class="stamp" id="stamp" hidden></span>
   </div>
   <div class="panel">
-    <div class="tax"><span>Total tax · <span id="mon"></span></span><b id="tax">$0</b></div>
+    <div class="tax"><span>Assessed · <span id="mon"></span></span><b id="tax">$0</b></div>
     <div class="taps" id="taps">
       <button class="btn" data-amt="5">+$5</button>
       <button class="btn" data-amt="10">+$10</button>
@@ -52,8 +53,8 @@
       <button class="btn" data-amt="25">+$25</button>
       <button class="btn" data-amt="50">+$50</button>
       <button class="btn" data-amt="100">+$100</button>
-      <button class="btn ghost" id="undo">Undo</button>
-      <a class="btn ghost" id="full" href="../#spend">Full app</a>
+      <button class="btn ghost" id="undo">Void</button>
+      <a class="btn ghost" id="full" href="../#spend">Form</a>
       <button class="btn ghost" id="snz">Snooze</button>
     </div>
   </div>
@@ -75,13 +76,16 @@
     $('of').textContent = b.cap > 0 ? 'of ' + money(b.cap).replace(/\.00$/, '') + ' cap' : 'set a cap in the full app';
     $('status').textContent = b.cap > 0 ? (b.over > 0 ? money(b.over) + ' over cap' : money(b.cap - b.spend) + ' left') : '';
     $('tax').textContent = money(b.total);
+    const st = $('stamp'); st.hidden = !(b.cap > 0);
+    st.textContent = b.level === 'red' ? 'Penalty' : b.level === 'amber' ? 'Notice' : 'In order';
+    st.dataset.tone = b.level === 'red' ? 'bad' : b.level === 'green' ? 'good' : '';
     $('mon').textContent = monthLabel(thisMonth()).split(' ')[0];
   }
   $('taps').addEventListener('click', function (e) {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.amt) { add('spend', Number(b.dataset.amt)); toast('+' + money(Number(b.dataset.amt))); }
-    else if (b.id === 'undo') toast(undoLast('spend') ? 'Removed last spend' : 'Nothing to undo');
-    else if (b.id === 'snz') { add('snooze', Number(store.get().settings.snoozeMin) || 9); toast('Snooze logged'); }
+    if (b.dataset.amt) { add('spend', Number(b.dataset.amt)); toast('Filed: ' + money(Number(b.dataset.amt))); }
+    else if (b.id === 'undo') toast(undoLast('spend') ? 'Last spend voided' : 'Nothing to void');
+    else if (b.id === 'snz') { add('snooze', Number(store.get().settings.snoozeMin) || 9); toast('Filed: snooze'); }
     $('gp').classList.remove('flash'); void $('gp').offsetWidth; $('gp').classList.add('flash');
   });
   store.subscribe(render);

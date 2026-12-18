@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e1115">
-<title>Tax Office</title>
+<meta name="theme-color" content="#13241c">
+<title>Tax Office · Office of Habit Revenue</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -14,13 +14,13 @@
 </head>
 <body>
 <header class="topbar">
-  <span class="brand">Tax Office</span>
+  <span class="brand"><span>Office of Habit Revenue<span class="sub">Tax Office · Form HB-1</span></span></span>
   <span class="grow"></span>
   <span class="pill" id="net">online</span>
   <button class="btn ghost" id="install" hidden>Install</button>
 </header>
 <nav class="tabs" id="tabs">
-  <a href="#office">Office</a><a href="#snooze">Snooze</a><a href="#scroll">Scroll</a><a href="#spend">Spend</a><a href="#settings">Settings</a><a href="#help">Help</a>
+  <a href="#office">Form HB-1</a><a href="#snooze">Snooze</a><a href="#scroll">Scroll</a><a href="#spend">Spend</a><a href="#settings">Settings</a><a href="#help">Help</a>
 </nav>
 <main>
   <div class="row between month">
@@ -31,18 +31,19 @@
 
   <section data-tab="office" class="stack">
     <div class="card bill">
-      <p class="muted small">Total tax this month</p>
+      <p class="muted small">Form HB-1 · total habit tax assessed</p>
       <p class="big" id="total">$0.00</p>
-      <p class="muted small">Virtual. Nobody gets charged. It is what your habits cost at your own hourly rate.</p>
+      <p class="muted small">Virtual tax. Nobody is charged. Assessed at your own hourly rate.</p>
+      <span class="stamp" id="stamp" hidden></span>
     </div>
-    <div id="norate" class="card warnbox" hidden>Set your hourly rate in <a href="#settings">Settings</a> or every time tax shows $0.</div>
+    <div id="norate" class="card warnbox" hidden>Notice: no hourly rate on file. Set it in <a href="#settings">Settings</a> or every line assesses $0.</div>
     <div class="meters">
-      <a class="card meter" href="#snooze"><span class="muted small">Snooze Meter</span><span class="stat" id="mSnooze">$0</span><span class="small muted" id="mSnoozeSub"></span></a>
-      <a class="card meter" href="#scroll"><span class="muted small">Doom Scroll Tax</span><span class="stat" id="mScroll">$0</span><span class="small muted" id="mScrollSub"></span></a>
-      <a class="card meter" href="#spend"><span class="muted small">Over-Cap Tax</span><span class="stat" id="mOver">$0</span><span class="small muted" id="mOverSub"></span></a>
+      <a class="card meter" href="#snooze"><span class="muted small">Snooze</span><span class="stat" id="mSnooze">$0</span><span class="small muted" id="mSnoozeSub"></span></a>
+      <a class="card meter" href="#scroll"><span class="muted small">Doom scroll</span><span class="stat" id="mScroll">$0</span><span class="small muted" id="mScrollSub"></span></a>
+      <a class="card meter" href="#spend"><span class="muted small">Over cap</span><span class="stat" id="mOver">$0</span><span class="small muted" id="mOverSub"></span></a>
     </div>
     <div class="card">
-      <div class="row between"><h2>Spend Gauge</h2><a class="small" href="echo/" id="echoLink">Open /echo</a></div>
+      <div class="row between"><h2>Hobby allowance</h2><a class="small" href="echo/" id="echoLink">Open /echo</a></div>
       <div class="bar gauge" id="gBar"><i></i></div>
       <p class="small muted" id="gText"></p>
     </div>
@@ -54,8 +55,8 @@
       <p class="muted small">Each snooze = snooze length × your hourly rate. Logs itself from an iOS Shortcuts automation (see <a href="#help">Help</a>), or tap below.</p>
       <p><span class="stat" id="sCount">0</span> <span class="muted">snoozes</span> · <span class="stat" id="sMin">0</span> <span class="muted">min</span> · <span class="stat" id="sTax">$0</span></p>
       <div class="row wrap gap">
-        <button class="btn" id="snoozeBtn">+ Log a snooze</button>
-        <button class="btn ghost" data-undo="snooze">Undo last</button>
+        <button class="btn" id="snoozeBtn">File a snooze</button>
+        <button class="btn ghost" data-undo="snooze">Void last</button>
       </div>
     </div>
     <div class="card"><h2>This month</h2><div id="sList" class="list"></div></div>
@@ -68,9 +69,17 @@
       <form id="scrollForm" class="row wrap gap">
         <label class="small">Day <input type="date" id="scrollDay" required></label>
         <label class="small">Minutes <input type="number" id="scrollMin" min="1" max="1440" step="1" inputmode="numeric" required style="width:7rem"></label>
-        <button class="btn" type="submit">Add</button>
+        <button class="btn" type="submit">File</button>
       </form>
       <p><span class="stat" id="dMin">0</span> <span class="muted">min</span> · <span class="stat" id="dTax">$0</span> <span class="muted small" id="dAvg"></span></p>
+    </div>
+    <div class="card stack">
+      <h2>Backfill from Screen Time</h2>
+      <p class="muted small">iPhone keeps about 4 weeks of Screen Time and has no export. Open Settings › Screen Time › See All App &amp; Website Activity, step back day by day, and type one line per day below. Same day twice = the newer number wins.</p>
+      <textarea id="bfText" rows="6" class="mono" placeholder="2026-12-01, 3h 12m&#10;2026-12-02, 145&#10;12/03/2026, 2:05" style="width:100%"></textarea>
+      <div class="row wrap gap"><button class="btn" id="bfGo" type="button">File backfill</button>
+        <label class="btn ghost">Import CSV<input type="file" id="bfFile" accept=".csv,.txt,text/csv,text/plain" hidden></label></div>
+      <p class="small muted" id="bfMsg"></p>
     </div>
     <div class="card"><h2>This month</h2><div id="dList" class="list"></div></div>
   </section>
@@ -83,8 +92,8 @@
       <p class="small" id="pText"></p>
       <form id="spendForm" class="row wrap gap">
         <label class="small">Amount $ <input type="number" id="spendAmt" min="0.01" step="0.01" inputmode="decimal" required style="width:8rem"></label>
-        <button class="btn" type="submit">Log spend</button>
-        <button class="btn ghost" type="button" data-undo="spend">Undo last</button>
+        <button class="btn" type="submit">File spend</button>
+        <button class="btn ghost" type="button" data-undo="spend">Void last</button>
       </form>
     </div>
     <div class="card"><h2>This month</h2><div id="pList" class="list"></div></div>
@@ -120,6 +129,16 @@
       <div class="row gap wrap"><code class="mono small" id="snoozeUrl"></code><button class="btn ghost" id="copyUrl">Copy</button></div>
       <p class="small muted">Test: set an alarm for one minute from now, snooze it, unlock. The Snooze tab should show one new entry. If the phone is locked, iOS may open the page after you unlock it; the snooze is logged when the page opens. Opening the same link twice within 60 seconds logs once.</p>
       <p class="small muted">Set <b>Snooze length</b> in Settings to match your alarm (9 min unless you changed it). To use another length for one automation, add <code>&amp;min=5</code> to the link.</p>
+      <h2>Doom Scroll: nightly prompt (iPhone)</h2>
+      <p class="small muted">Screen Time has no export or Shortcuts action, so the fastest path is a nightly prompt that files one number.</p>
+      <ol>
+        <li><b>Shortcuts</b> → <b>Automation</b> → <b>+</b> → <b>Time of Day</b> (e.g. 10:00 PM, Daily).</li>
+        <li>Choose <b>Run After Confirmation</b> so you get a tap-to-run notification (the input box needs you there).</li>
+        <li>Add action <b>Ask for Input</b>: type <b>Number</b>, prompt "Screen Time today (minutes)".</li>
+        <li>Add action <b>Open URLs</b>: paste the link below, then insert the <b>Provided Input</b> variable right after <code>min=</code>.</li>
+      </ol>
+      <div class="row gap wrap"><code class="mono small" id="scrollUrl"></code><button class="btn ghost" id="copyScroll">Copy</button></div>
+      <p class="small muted">Read the number from Settings › Screen Time first. Filing the same day again replaces that day's number. To file a past day add <code>&amp;day=YYYY-MM-DD</code>. Back-history: the Scroll tab's Backfill box takes the last ~4 weeks.</p>
       <h2>How the total is figured</h2>
       <ul class="small">
         <li>Snooze tax = snooze minutes × hourly rate ÷ 60.</li>
@@ -132,9 +151,9 @@
     </div>
   </section>
 </main>
-<footer class="footer">Tax Office · virtual taxes only, no real charges · data stays on this device</footer>
+<footer class="footer">Office of Habit Revenue · virtual taxes only, no real charges · records stay on this device</footer>
 <script type="module">
-  import { store, ready, add, remove, undoLast, bill, handleLogParam, money, monthLabel, shiftMonth, thisMonth, fmt } from './app.js';
+  import { store, ready, add, remove, undoLast, bill, handleLogParam, importScroll, money, monthLabel, shiftMonth, thisMonth, fmt } from './app.js';
   import { mountBackup, demoBanner, toast } from './kit/backup.js';
   import { registerSW, wireInstall, wireOnline } from './kit/pwa.js';
 
@@ -182,6 +201,11 @@
     $('monthLabel').textContent = monthLabel(month);
     $('next').disabled = month >= thisMonth();
     $('total').textContent = money(b.total);
+    const st = $('stamp');
+    st.hidden = false;
+    if (b.level === 'red') { st.textContent = 'Penalty'; st.dataset.tone = 'bad'; }
+    else if (b.total > 0) { st.textContent = 'Assessed'; st.dataset.tone = ''; }
+    else { st.textContent = 'Nothing owed'; st.dataset.tone = 'good'; }
     $('norate').hidden = rate > 0;
     $('mSnooze').textContent = money(b.snoozeTax);
     $('mSnoozeSub').textContent = fmt.plural(b.snoozes, 'snooze') + ' · ' + fmt.int(b.snoozeMin) + ' min';
@@ -215,27 +239,27 @@
     store.update(function (d) {
       d.settings = { rate: n('setRate', 0, 100000, 0), cap: n('setCap', 0, 10000000, 0), amberPct: Math.min(amber, red), redPct: Math.max(amber, red), snoozeMin: Math.round(n('setSnooze', 1, 30, cur.snoozeMin || 9)) };
     });
-    fillSettings(); toast('Settings saved');
+    fillSettings(); toast('Settings on file');
   });
 
-  $('snoozeBtn').addEventListener('click', function () { add('snooze', Number(store.get().settings.snoozeMin) || 9); month = thisMonth(); toast('Snooze logged'); });
+  $('snoozeBtn').addEventListener('click', function () { add('snooze', Number(store.get().settings.snoozeMin) || 9); month = thisMonth(); toast('Filed: snooze'); });
   document.addEventListener('click', function (e) {
     const u = e.target.closest('[data-undo]');
-    if (u) { toast(undoLast(u.dataset.undo) ? 'Removed last entry' : 'Nothing to undo'); return; }
+    if (u) { toast(undoLast(u.dataset.undo) ? 'Last entry voided' : 'Nothing to void'); return; }
     const del = e.target.closest('[data-del]');
-    if (del && confirm('Delete this entry?')) remove(del.dataset.del);
+    if (del && confirm('Void this entry?')) remove(del.dataset.del);
   });
   $('scrollForm').addEventListener('submit', function (e) {
     e.preventDefault();
     const m = Number($('scrollMin').value), day = $('scrollDay').value || fmt.day();
     if (!(m > 0)) return;
-    add('scroll', m, day); month = day.slice(0, 7); $('scrollMin').value = ''; toast('Added ' + fmt.int(m) + ' min');
+    add('scroll', m, day); month = day.slice(0, 7); $('scrollMin').value = ''; toast('Filed: ' + fmt.int(m) + ' min');
   });
   $('spendForm').addEventListener('submit', function (e) {
     e.preventDefault();
     const a = Number($('spendAmt').value);
     if (!(a > 0)) return;
-    add('spend', a); month = thisMonth(); $('spendAmt').value = ''; toast('Logged ' + money(a));
+    add('spend', a); month = thisMonth(); $('spendAmt').value = ''; toast('Filed: ' + money(a));
   });
   $('prev').addEventListener('click', function () { month = shiftMonth(month, -1); render(); });
   $('next').addEventListener('click', function () { if (month < thisMonth()) { month = shiftMonth(month, 1); render(); } });
@@ -246,13 +270,26 @@
     (navigator.clipboard ? navigator.clipboard.writeText(url.href) : Promise.reject()).then(function () { toast('Link copied'); }, function () { toast('Copy failed; press and hold the link', true); });
   });
   $('scrollDay').value = fmt.day();
+  const surl = new URL('./', location.href); surl.search = 'log=scroll&min='; surl.hash = '';
+  $('scrollUrl').textContent = surl.href;
+  $('copyScroll').addEventListener('click', function () {
+    (navigator.clipboard ? navigator.clipboard.writeText(surl.href) : Promise.reject()).then(function () { toast('Link copied'); }, function () { toast('Copy failed; press and hold the link', true); });
+  });
+  function backfill(text) {
+    const r = importScroll(text);
+    $('bfMsg').textContent = 'Filed ' + fmt.plural(r.filed, 'day') + (r.skipped.length ? '. Skipped ' + r.skipped.length + ': ' + r.skipped.slice(0, 3).join(' | ') : '.');
+    toast('Backfill filed: ' + fmt.plural(r.filed, 'day'), !r.filed);
+    if (r.filed) $('bfText').value = '';
+  }
+  $('bfGo').addEventListener('click', function () { backfill($('bfText').value); });
+  $('bfFile').addEventListener('change', function (e) { const f = e.target.files && e.target.files[0]; if (f) f.text().then(backfill); e.target.value = ''; });
 
   window.addEventListener('hashchange', showTab);
   store.subscribe(render);
   mountBackup($('backup'), store, { onImport: function () { fillSettings(); render(); } });
   ready.then(function () {
     const r = handleLogParam();
-    if (r) { toast(r.msg, !r.ok); if (r.ok) location.hash = '#snooze'; }
+    if (r) { toast(r.msg, !r.ok); if (r.ok) location.hash = '#' + r.tab; }
     showTab(); fillSettings(); render();
   });
 </script>

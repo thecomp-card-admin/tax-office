@@ -68,24 +68,70 @@ export function gaugeLevel(spend, cap, s) {
   return 'green';
 }
 
-// ?log=snooze (from the iOS Shortcuts automation). Logs once, then strips the
-// param so a reload or the back button never double-logs. A second hit within
-// 60 s is ignored (automation retries, double taps).
+// ?log=snooze or ?log=scroll&min=N[&day=YYYY-MM-DD] (from iOS Shortcuts automations). Logs once,
+// then strips the params so a reload or the back button never double-logs.
+// Snooze: a second hit within 60 s is ignored. Scroll: one number per day, a new one replaces that day's.
 export function handleLogParam() {
   let p;
   try { p = new URLSearchParams(location.search); } catch (e) { return null; }
   const kind = p.get('log');
   if (!kind) return null;
-  p.delete('log');
+  const minQ = p.get('min'), dayQ = p.get('day');
+  ['log', 'min', 'day'].forEach(function (k) { p.delete(k); });
   const q = p.toString();
   history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
-  if (kind !== 'snooze') return { ok: false, msg: 'Unknown log type "' + kind + '"' };
   const d = store.get();
+  if (kind === 'scroll') {
+    const m = parseMinutes(minQ);
+    if (!(m > 0)) return { ok: false, msg: 'Scroll not filed: no minutes in the link' };
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(dayQ || '') ? dayQ : fmt.day();
+    setScrollDay(day, m);
+    return { ok: true, tab: 'scroll', msg: 'Filed: ' + m + ' min scrolled (' + day + ')' };
+  }
+  if (kind !== 'snooze') return { ok: false, msg: 'Unknown log type "' + kind + '"' };
   const last = d.log.filter(function (e) { return e.kind === 'snooze'; }).pop();
-  if (last && Date.now() - Date.parse(last.at) < 60000) return { ok: false, msg: 'Snooze already logged a moment ago' };
-  const min = Number(p.get('min')) || Number(d.settings.snoozeMin) || 9;
+  if (last && Date.now() - Date.parse(last.at) < 60000) return { ok: false, msg: 'Snooze already filed a moment ago' };
+  const min = Number(minQ) || Number(d.settings.snoozeMin) || 9;
   add('snooze', min);
-  return { ok: true, msg: 'Snooze logged: ' + min + ' min' };
+  return { ok: true, tab: 'snooze', msg: 'Filed: snooze, ' + min + ' min' };
+}
+
+// "95", "1h 35m", "1:35", "2h", "35m" -> minutes. Returns NaN if unreadable.
+export function parseMinutes(s) {
+  s = String(s == null ? '' : s).trim().toLowerCase();
+  if (!s) return NaN;
+  let m = /^(\d+):(\d{1,2})$/.exec(s);
+  if (m) return Number(m[1]) * 60 + Number(m[2]);
+  m = /^(?:(\d+(?:\.\d+)?)\s*h(?:rs?|ours?)?)?\s*(?:(\d+)\s*m(?:in(?:ute)?s?)?)?$/.exec(s);
+  if (m && (m[1] || m[2])) return Math.round(Number(m[1] || 0) * 60 + Number(m[2] || 0));
+  if (/^\d+(\.\d+)?$/.test(s)) return Math.round(Number(s));
+  return NaN;
+}
+
+// One Screen Time number per day: replaces any scroll entry already filed for that day.
+export function setScrollDay(day, min) {
+  store.update(function (d) {
+    d.log = d.log.filter(function (e) { return !(e.kind === 'scroll' && e.day === day); });
+    d.log.push({ id: uid(), at: new Date().toISOString(), day: day, kind: 'scroll', min: Math.round(min) });
+    d.log.sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; });
+  });
+}
+
+// Backfill: one line per day, "YYYY-MM-DD, minutes" (comma, tab or space; minutes may be "3h 12m").
+// Also accepts M/D/YYYY. Header lines and blanks are skipped. Returns { filed, skipped: [lines] }.
+export function importScroll(text) {
+  const out = { filed: 0, skipped: [] };
+  String(text || '').split(/\r?\n/).forEach(function (line) {
+    const t = line.trim(); if (!t || /^date\b/i.test(t)) return;
+    const m = /^(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})[\s,;\t]+(.+)$/.exec(t);
+    if (!m) { out.skipped.push(t); return; }
+    let day = m[1];
+    if (day.indexOf('/') > 0) { const p = day.split('/'); day = p[2] + '-' + p[0].padStart(2, '0') + '-' + p[1].padStart(2, '0'); }
+    const min = parseMinutes(m[2].replace(/^"|"$/g, ''));
+    if (!(min > 0 && min <= 1440) || isNaN(Date.parse(day + 'T12:00:00'))) { out.skipped.push(t); return; }
+    setScrollDay(day, min); out.filed++;
+  });
+  return out;
 }
 
 export function money(n) { return fmt.money(n); }

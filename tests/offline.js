@@ -84,6 +84,27 @@ function check(name, ok, detail) {
   const total2 = await page.textContent('#total');
   check('total adds 120 scroll min ($60)', total2 === '$64.50', total2);
 
+  // 4b. Screen Time paths: ?log=scroll from the nightly Shortcut, same day replaces, backfill paste.
+  const sb = await ctx.newPage();
+  await sb.goto(url + '?demo=1&log=scroll&min=95'); await sb.waitForSelector('#dList');
+  check('?log=scroll param stripped', !/log=|min=/.test(sb.url()), sb.url());
+  await sb.goto(url + '?demo=1&log=scroll&min=1h%2010m'); await sb.waitForSelector('#dList');
+  const sc = await sb.evaluate(function () {
+    const d = JSON.parse(sessionStorage.getItem('tax-office:demo') || localStorage.getItem('tax-office:demo') || 'null');
+    return d;
+  });
+  const today = await sb.evaluate(function () { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); });
+  const todays = sc && sc.data.log.filter(function (e) { return e.kind === 'scroll' && e.day === today; });
+  check('nightly link: same day replaces (one entry, 70 min)', !!todays && todays.length === 1 && todays[0].min === 70, JSON.stringify(todays));
+  await sb.goto(url + '?demo=1#scroll'); await sb.waitForSelector('#bfText');
+  await sb.fill('#bfText', 'Date,Minutes\n2026-11-25, 3h 12m\n11/26/2026,145\n2026-11-27\t2:05\nnonsense line');
+  await sb.click('#bfGo');
+  const bfMsg = await sb.textContent('#bfMsg');
+  check('backfill files 3 days, skips 1', /Filed 3 days/.test(bfMsg) && /Skipped 1/.test(bfMsg), bfMsg);
+  const bf = await sb.evaluate(function () { const d = JSON.parse(sessionStorage.getItem('tax-office:demo')); return d.data.log.filter(function (e) { return e.kind === 'scroll' && e.day >= '2026-11-25' && e.day <= '2026-11-27'; }).map(function (e) { return e.day + '=' + e.min; }).join(','); });
+  check('backfill minutes parsed (192, 145, 125)', bf === '2026-11-25=192,2026-11-26=145,2026-11-27=125', bf);
+  await sb.close();
+
   // 5. Offline reload of both routes.
   await ctx.setOffline(true);
   await page.reload(); await page.waitForSelector('#total', { state: 'attached' });

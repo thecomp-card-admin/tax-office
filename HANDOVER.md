@@ -1,4 +1,4 @@
-# HANDOVER: Tax Office v0 (2026-12-18)
+# HANDOVER: Tax Office v0.2 (2026-12-18)
 
 ## Built
 - From Comp Kit v0 (kit/ copied unchanged). Storage key `tax-office:data`, schema 1: `{ settings: {rate, cap, amberPct, redPct, snoozeMin}, log: [{id, at, day, kind: snooze|scroll|spend, min|amt}] }`.
@@ -15,3 +15,14 @@
 - Not tested on a real iPhone Shortcut run or on the Echo's Silk yet.
 - If the phone is locked when snooze fires, iOS may open the URL only after unlock; the entry is stamped at open time.
 - v2 meters (Delivery, Bulk, Unspent, Paid Off, Cooldown Cart, Remorse Ghost) not started; slot 1/10–1/16.
+
+## v0.2 (2026-12-18, VP picked identity B)
+- Identity "City Hall": the Office of Habit Revenue. Manila forms on dark civic green, Georgia + Courier (system fonts), numbered LINE items, green-bar ledger lists, blue rubber stamps (Assessed / Nothing owed / Penalty; Echo: In order / Notice / Penalty), brass seal. All in `theme.css` (Comp Kit v0.2 hooks). Voice: File, Void, Form HB-1, Assessed, Hobby allowance. New icons + manifest colors.
+- Screen Time: iOS keeps ~4 weeks and has no export or Shortcuts action. Two paths:
+  - Nightly Shortcut (Time of Day automation, Run After Confirmation, Ask for Input number, Open URLs `?log=scroll&min=<input>`). One number per day; filing a day again replaces it. Optional `&day=YYYY-MM-DD`.
+  - Backfill box + CSV import on the Scroll tab: `YYYY-MM-DD, minutes` (or `M/D/YYYY`; minutes as `145`, `2h 25m`, `2:25`).
+- Tests: 20+ checks incl. ?log=scroll, same-day replace, backfill parse.
+
+## Open
+- Hobby allowance (Spend Gauge) purpose under review with VP: manual logging duplicates Monarch/Viceroy. Options in the 12-18 brain note.
+- Nightly Shortcut and Silk not yet tested on device (HQ ask ops-device-checks-slate).
