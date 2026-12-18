@@ -1,0 +1,9 @@
+{
+  "schema": 2,
+  "data": {
+    "tallies": [
+      { "id": "a", "name": "Reps", "n": 1240 },
+      { "id": "b", "name": "Cards ripped", "n": 87 }
+    ]
+  }
+}

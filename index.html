@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1115">
+<title>Comp Kit</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="kit/kit.css">
+</head>
+<body>
+<header class="topbar">
+  <span class="brand">Comp Kit</span>
+  <span class="grow"></span>
+  <span class="pill" id="net">online</span>
+  <button class="btn ghost" id="install" hidden>Install</button>
+</header>
+<main class="stack">
+  <section class="card">
+    <h1>Template demo: Tally</h1>
+    <p class="muted small">Shows the storage adapter, number formatter, demo mode and backup. Replace with your app.</p>
+    <div id="list" class="stack"></div>
+    <p>Total: <span class="stat" id="total">0</span></p>
+    <p class="small"><a href="echo/">Open /echo layout</a> · <a href="?demo=1">Demo data</a> · <a href="./">Real data</a></p>
+  </section>
+  <section class="card">
+    <h2>Backup</h2>
+    <div id="backup"></div>
+  </section>
+</main>
+<footer class="footer">Built from Comp Kit. Data stays on this device.</footer>
+<script type="module">
+  import { store, total, bump, fmt } from './app.js';
+  import { mountBackup, demoBanner } from './kit/backup.js';
+  import { registerSW, wireInstall, wireOnline } from './kit/pwa.js';
+
+  demoBanner(store);
+  wireInstall(document.getElementById('install'));
+  wireOnline(document.getElementById('net'));
+  registerSW('sw.js');
+
+  function render() {
+    const d = store.get();
+    document.getElementById('list').innerHTML = d.tallies.map(function (t) {
+      return '<div class="row gap"><span class="grow">' + t.name + '</span>' +
+        '<button class="btn ghost" data-id="' + t.id + '" data-by="-1" aria-label="minus">−</button>' +
+        '<span class="mono" style="min-width:4ch;text-align:right">' + fmt.int(t.n) + '</span>' +
+        '<button class="btn" data-id="' + t.id + '" data-by="1" aria-label="plus">+</button></div>';
+    }).join('');
+    document.getElementById('total').textContent = fmt.int(total(d));
+  }
+  document.getElementById('list').addEventListener('click', function (e) {
+    const b = e.target.closest('button[data-id]'); if (!b) return;
+    bump(b.dataset.id, Number(b.dataset.by));
+  });
+  store.subscribe(render);
+  mountBackup(document.getElementById('backup'), store, { onImport: render });
+  store.ready.then(render);
+</script>
+</body>
+</html>

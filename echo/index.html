@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" class="echo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Comp Kit · Echo</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../kit/kit.css">
+<style>
+  .tally { display: flex; flex-direction: column; justify-content: center; gap: 16px; background: var(--surface); border: 2px solid var(--line); border-radius: 24px; padding: 24px; }
+  .tally .name { font-size: 2rem; font-weight: 700; }
+  .tally .btn { font-size: 2.2rem; min-height: 140px; }
+</style>
+</head>
+<body>
+<div class="echo-grid" id="grid"></div>
+<script type="module">
+  import { store, bump, fmt } from '../app.js';
+  import { demoBanner } from '../kit/backup.js';
+  import { registerSW } from '../kit/pwa.js';
+  demoBanner(store);
+  registerSW('../sw.js', '../');
+  function render() {
+    document.getElementById('grid').innerHTML = store.get().tallies.slice(0, 2).map(function (t) {
+      return '<div class="tally"><div class="row between"><span class="name">' + t.name + '</span><span class="stat">' + fmt.int(t.n) + '</span></div>' +
+        '<button class="btn" data-id="' + t.id + '">+1</button></div>';
+    }).join('');
+  }
+  document.getElementById('grid').addEventListener('click', function (e) {
+    const b = e.target.closest('button[data-id]'); if (b) bump(b.dataset.id, 1);
+  });
+  store.subscribe(render);
+  store.ready.then(render);
+</script>
+</body>
+</html>
