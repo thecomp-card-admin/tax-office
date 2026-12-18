@@ -6,7 +6,7 @@ import { SUPABASE } from './config.js';
 import { createAccount } from './kit/account.js';
 import { createSync } from './kit/sync.js';
 
-export const APP_VER = '0.4.0';
+export const APP_VER = '0.4.1';
 const DEFAULT_SETTINGS = { rate: 0, cap: 0, amberPct: 75, redPct: 100, snoozeMin: 9, countOver: false };
 function defaults() { return { settings: Object.assign({}, DEFAULT_SETTINGS), log: [], est: {} }; }
 

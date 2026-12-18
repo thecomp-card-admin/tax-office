@@ -49,7 +49,7 @@ export function createSync(opts) {
   const appVer = String(opts.appVer || '').slice(0, 32);
   const MKEY = app + ':sync';
   const listeners = new Set();
-  let meta = null, timer = null, poll = null, running = null, again = false, backoff = 0, applying = false;
+  let meta = null, timer = null, poll = null, running = null, again = false, backoff = 0, applying = false, applied = 0;
   let status = { state: 'off', lastSyncAt: 0, waiting: 0, setAside: 0, error: '' };
 
   const off = !acct || !acct.configured || store.demo || !store.persistent;
@@ -112,6 +112,7 @@ export function createSync(opts) {
       meta.recs[k] = { u: u, h: row.deleted ? '' : hash(row.data), d: 0, x: row.deleted ? 1 : 0 };
       n++;
     });
+    applied += n;
     if (n) {
       applying = true;
       try { store.set(data); } finally { applying = false; }
@@ -205,6 +206,7 @@ export function createSync(opts) {
     loadMeta();
     if (meta && meta.uid && meta.uid !== st.userId) { set({ state: 'other-account', error: '' }); return; }
     if (!meta || !meta.uid) meta = { uid: st.userId, linked: false, cursor: null, recs: {} };
+    applied = 0;
     set({ state: 'syncing', error: '' });
     const first = !meta.linked;
     if (first) {
@@ -218,7 +220,7 @@ export function createSync(opts) {
     if (!first) await pull(false);
     meta.lastSyncAt = Date.now(); saveMeta();
     backoff = 0;
-    set({ state: 'ok', lastSyncAt: meta.lastSyncAt, error: '' });
+    set({ state: 'ok', lastSyncAt: meta.lastSyncAt, error: '', changed: applied });   // changed: records pulled in this run
   }
 
   function run(reason) {

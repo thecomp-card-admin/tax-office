@@ -102,31 +102,45 @@ export function mountAccount(el, acct, sync, opts) {
       sync.adoptAccount().then(render);
     }
   });
-  acct.on(render);
   let mode = '';
   function modeOf(s) { return (acct.state().signedIn ? 'in' : 'out') + (s.state === 'other-account' ? '-other' : ''); }
-  sync.on(function (s) {
+  // Views that re-render drop this card: stop listening once it is gone from the page.
+  let offA = null, offS = null, iv = null, seen = false;
+  function gone() {
+    if (el.isConnected) { seen = true; return false; }
+    if (!seen) return false;                      // not attached yet
+    if (offA) offA(); if (offS) offS(); clearInterval(iv); return true;
+  }
+  offA = acct.on(function () { if (gone()) return; mode = modeOf(sync.status()); render(); });
+  offS = sync.on(function (s) {
+    if (gone()) return;
     const m = modeOf(s);
     if (m !== mode) { mode = m; render(); return; }       // never re-render while you type an email or code
     const line = el.querySelector('[data-k=status]');
     if (line) line.textContent = statusLine(s);
   });
-  setInterval(function () { const line = el.querySelector('[data-k=status]'); if (line) line.textContent = statusLine(sync.status()); }, 30000);
+  iv = setInterval(function () { if (gone()) return; const line = el.querySelector('[data-k=status]'); if (line) line.textContent = statusLine(sync.status()); }, 30000);
   mode = modeOf(sync.status());
   render();
 }
 
-// Small status chip for a header: "synced", "3 waiting", "offline", "signed out".
+// Small status chip for a header: "synced", "3 waiting", "offline", "sign in".
+// el: an element, or a CSS selector looked up on every paint (for views that re-render).
+// Returns paint() so a re-rendered view can repaint the chip right away.
 export function mountSyncChip(el, acct, sync) {
-  if (!el) return;
+  function find() { return typeof el === 'string' ? document.querySelector(el) : el; }
   function paint(s) {
-    if (!sync.enabled || !acct.configured) { el.hidden = true; return; }
-    el.hidden = false;
+    const c = find(); if (!c) return;
+    s = s || sync.status();
+    if (!sync.enabled || !acct.configured) { c.hidden = true; return; }
+    c.hidden = false;
     const st = acct.state();
     const t = !st.signedIn ? 'sign in' : s.state === 'syncing' ? 'syncing' : s.state === 'offline' ? 'offline' + (s.waiting ? ' · ' + s.waiting : '')
       : s.state === 'error' ? 'sync problem' : s.state === 'other-account' ? 'choose account' : s.waiting ? s.waiting + ' waiting' : 'synced';
-    el.textContent = t;
-    el.dataset.sync = !st.signedIn ? 'out' : s.state;
+    c.textContent = t;
+    c.dataset.sync = !st.signedIn ? 'out' : s.state;
   }
-  sync.on(paint); acct.on(function () { paint(sync.status()); });
+  if (!el) return paint;
+  sync.on(paint); acct.on(function () { paint(); });
+  return paint;
 }
