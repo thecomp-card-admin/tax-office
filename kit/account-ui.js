@@ -124,10 +124,31 @@ export function mountAccount(el, acct, sync, opts) {
   render();
 }
 
+// Full-screen sign-in sheet over any page (the Echo pages have no Data tab and do not scroll).
+// The sheet itself scrolls, so the code field stays reachable with the on-screen keyboard up.
+export function openAccountSheet(acct, sync, opts) {
+  if (document.querySelector('.acct-sheet')) return;
+  const sh = document.createElement('div');
+  sh.className = 'acct-sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
+  sh.setAttribute('data-noswipe', '');
+  sh.innerHTML = '<div class="acct-box card"><div class="row between"><h2>' + esc((opts && opts.words && opts.words.title) || 'Account & sync') + '</h2>' +
+    '<button class="btn ghost" type="button" data-close>Close</button></div><div data-acct></div></div>';
+  document.body.appendChild(sh);
+  mountAccount(sh.querySelector('[data-acct]'), acct, sync, opts);
+  function close() { document.removeEventListener('keydown', onKey); sh.remove(); }
+  function onKey(e) { if (e.key === 'Escape') close(); }
+  sh.addEventListener('click', function (e) { if (e.target === sh || e.target.closest('[data-close]')) close(); });
+  document.addEventListener('keydown', onKey);
+  // Keep a focused field above the keyboard (Silk and iOS do not always scroll a fixed layer).
+  sh.addEventListener('focusin', function (e) { if (e.target.matches('input')) setTimeout(function () { e.target.scrollIntoView({ block: 'center' }); }, 300); });
+  const f = sh.querySelector('input'); if (f) f.focus();
+}
+
 // Small status chip for a header: "synced", "3 waiting", "offline", "sign in".
 // el: an element, or a CSS selector looked up on every paint (for views that re-render).
+// Tapping the chip opens the sign-in sheet (opts are passed to mountAccount).
 // Returns paint() so a re-rendered view can repaint the chip right away.
-export function mountSyncChip(el, acct, sync) {
+export function mountSyncChip(el, acct, sync, opts) {
   function find() { return typeof el === 'string' ? document.querySelector(el) : el; }
   function paint(s) {
     const c = find(); if (!c) return;
@@ -139,6 +160,12 @@ export function mountSyncChip(el, acct, sync) {
       : s.state === 'error' ? 'sync problem' : s.state === 'other-account' ? 'choose account' : s.waiting ? s.waiting + ' waiting' : 'synced';
     c.textContent = t;
     c.dataset.sync = !st.signedIn ? 'out' : s.state;
+    if (!c.dataset.tap) {
+      c.dataset.tap = '1'; c.classList.add('chip-tap'); c.setAttribute('role', 'button'); c.tabIndex = 0;
+      const open = function (e) { e.preventDefault(); e.stopPropagation(); openAccountSheet(acct, sync, opts); };
+      c.addEventListener('click', open);
+      c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') open(e); });
+    }
   }
   if (!el) return paint;
   sync.on(paint); acct.on(function () { paint(); });

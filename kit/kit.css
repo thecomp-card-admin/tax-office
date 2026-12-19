@@ -93,3 +93,12 @@ label.check { display: flex; align-items: center; gap: .5rem; min-height: 44px; 
 .echo .footer { display: none; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Account sheet (v0.4.2): opened from the sync chip; scrolls on its own so it works on /echo/ (body overflow hidden). */
+.chip-tap { cursor: pointer; touch-action: manipulation; }
+.acct-sheet { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.72); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 4vh 1rem 50vh; }
+.acct-box { max-width: 40rem; margin: 0 auto; }
+.acct-box .row.between { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.echo .chip-tap { display: inline-flex; align-items: center; min-height: 56px; padding: .3rem 1rem; font-size: 1.1rem; vertical-align: middle; }
+.echo .acct-sheet { padding-top: 3vh; }
+.echo .acct-box input { min-height: 72px; font-size: 1.5rem; }
