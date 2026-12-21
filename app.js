@@ -6,7 +6,7 @@ import { SUPABASE } from './config.js';
 import { createAccount } from './kit/account.js';
 import { createSync } from './kit/sync.js';
 
-export const APP_VER = '0.4.1';
+export const APP_VER = '0.4.3';
 const DEFAULT_SETTINGS = { rate: 0, cap: 0, amberPct: 75, redPct: 100, snoozeMin: 9, countOver: false };
 function defaults() { return { settings: Object.assign({}, DEFAULT_SETTINGS), log: [], est: {} }; }
 
@@ -111,10 +111,12 @@ export function handleLogParam() {
   try { p = new URLSearchParams(location.search); } catch (e) { return null; }
   const kind = p.get('log');
   if (!kind) return null;
+  // Raw activity list rides in the #fragment so app names are never sent to a server.
+  const rawQ = location.hash.indexOf('#raw=') === 0 ? new URLSearchParams(location.hash.slice(1)).get('raw') : null;
   const minQ = p.get('min'), dayQ = p.get('day'), batchQ = p.get('batch');
   ['log', 'min', 'day', 'batch'].forEach(function (k) { p.delete(k); });
   const q = p.toString();
-  history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+  history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + (rawQ == null ? location.hash : ''));
   const d = store.get();
   if (kind === 'scroll' && batchQ != null) {
     const r = importBatch(batchQ);
@@ -122,8 +124,8 @@ export function handleLogParam() {
     return { ok: true, tab: 'scroll', msg: 'Filed ' + r.filed + ' day' + (r.filed === 1 ? '' : 's') + (r.skipped.length ? ' · skipped ' + r.skipped.length : '') };
   }
   if (kind === 'scroll') {
-    const m = parseMinutes(minQ);
-    if (!(m > 0)) return { ok: false, msg: 'Scroll not filed: no minutes in the link' };
+    const m = rawQ == null ? parseMinutes(minQ) : parseActivity(rawQ);
+    if (!(m > 0 && m <= 1440)) return { ok: false, msg: 'Scroll not filed: no readable minutes in the link' };
     const day = /^\d{4}-\d{2}-\d{2}$/.test(dayQ || '') ? dayQ : fmt.day();
     setScrollDay(day, m);
     return { ok: true, tab: 'scroll', msg: 'Filed: ' + m + ' min scrolled (' + day + ')' };
@@ -134,6 +136,20 @@ export function handleLogParam() {
   const min = Number(minQ) || Number(d.settings.snoozeMin) || 9;
   add('snooze', min);
   return { ok: true, tab: 'snooze', msg: 'Filed: snooze, ' + min + ' min' };
+}
+
+// Lines from the iOS "Get App & Website Activity" action: "Name (1h 5m) | 3,917.097 sec".
+// Adds up the apps; website rows (bare domains) are skipped because the browser already counts them.
+export function parseActivity(text) {
+  let sec = 0;
+  String(text || '').split(/\r?\n/).forEach(function (line) {
+    const m = /^(.*)\|\s*([\d,]+(?:\.\d+)?)\s*sec\s*$/.exec(line);
+    if (!m) return;
+    const name = m[1].replace(/\s*\([^()]*\)\s*$/, '').trim();
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(name)) return;
+    sec += Number(m[2].replace(/,/g, ''));
+  });
+  return sec > 0 ? Math.round(sec / 60) : NaN;
 }
 
 // "95", "1h 35m", "1:35", "2h", "35m" -> minutes. Returns NaN if unreadable.

@@ -140,18 +140,12 @@
       <div class="row gap wrap"><code class="mono small" id="snoozeUrl"></code><button class="btn ghost" id="copyUrl">Copy</button></div>
       <p class="small muted">Test: set an alarm for one minute from now, snooze it, unlock. The Snooze tab should show one new entry. If the phone is locked, iOS may open the page after you unlock it; the snooze is logged when the page opens. Opening the same link twice within 60 seconds logs once.</p>
       <p class="small muted">Set <b>Snooze length</b> in Settings to match your alarm (9 min unless you changed it). To use another length for one automation, add <code>&amp;min=5</code> to the link.</p>
-      <h2>Doom Scroll: nightly prompt (iPhone)</h2>
-      <p class="small muted">Screen Time has no export or Shortcuts action, so the fastest path is a nightly prompt that files one number.</p>
-      <ol>
-        <li><b>Shortcuts</b> → <b>Automation</b> → <b>+</b> → <b>Time of Day</b> (e.g. 10:00 PM, Daily).</li>
-        <li>Choose <b>Run After Confirmation</b> so you get a tap-to-run notification (the input box needs you there).</li>
-        <li>Add action <b>Ask for Input</b>: type <b>Number</b>, prompt "Screen Time today (minutes)".</li>
-        <li>Add action <b>Open URLs</b>: paste the link below, then insert the <b>Provided Input</b> variable right after <code>min=</code>.</li>
-      </ol>
+      <h2>Doom Scroll: automatic filing (iPhone, iOS 26+)</h2>
+      <p class="small muted">The shortcut reads yesterday with <b>Get App &amp; Website Activity</b> and Tax Office adds it up. Build it with a copy-in below, then add the automation: <b>Time of Day</b> (e.g. 9:00 AM, Daily) → <b>Run After Confirmation</b> → <b>Run Shortcut</b>. One tap, no typing.</p>
+      <p class="small muted">Website rows are skipped (the browser already counts them), so the total can differ slightly from Settings. Only the total is saved.</p>
       <div class="row gap wrap"><code class="mono small" id="scrollUrl"></code><button class="btn ghost" id="copyScroll">Copy</button></div>
-      <p class="small muted">Read the number from Settings › Screen Time first. Filing the same day again replaces that day's number. To file a past day add <code>&amp;day=YYYY-MM-DD</code>. Back-history: the Scroll tab's Backfill box takes the last ~4 weeks.</p>
       <h2>Backfill the last ~4 weeks (iPhone)</h2>
-      <p class="small muted">No Shortcut can read Screen Time; these only save typing. Both end by opening one link that files every day at once: <code>?log=scroll&amp;batch=2026-12-01:145,2026-12-02:190,…</code>. Same day again = the newer number wins. The Backfill box on the Scroll tab still works too.</p>
+      <p class="small muted">These only save typing for past days. Both end by opening one link that files every day at once: <code>?log=scroll&amp;batch=2026-12-01:145,2026-12-02:190,…</code>. Same day again = the newer number wins. The Backfill box on the Scroll tab still works too.</p>
       <h2>Shortcut copy-ins (iOS 27 "Describe a Shortcut")</h2>
       <p class="small muted">Shortcuts → <b>+</b> → <b>Describe a Shortcut</b> (Apple Intelligence; iPhone 15 Pro or newer). Paste one prompt. If the result is wrong, try the other one. Check the actions before you save. If it won't set up the automation, keep the shortcut and add the automation by hand (steps above) with the action <b>Run Shortcut</b>.</p>
       <div id="copyins" class="stack"></div>
@@ -303,7 +297,7 @@
     (navigator.clipboard ? navigator.clipboard.writeText(url.href) : Promise.reject()).then(function () { toast('Link copied'); }, function () { toast('Copy failed; press and hold the link', true); });
   });
   $('scrollDay').value = fmt.day();
-  const surl = new URL('./', location.href); surl.search = 'log=scroll&min='; surl.hash = '';
+  const surl = new URL('./', location.href); surl.search = 'log=scroll&day='; surl.hash = '';
   $('scrollUrl').textContent = surl.href;
   $('copyScroll').addEventListener('click', function () {
     (navigator.clipboard ? navigator.clipboard.writeText(surl.href) : Promise.reject()).then(function () { toast('Link copied'); }, function () { toast('Copy failed; press and hold the link', true); });

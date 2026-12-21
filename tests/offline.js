@@ -150,6 +150,11 @@ function check(name, ok, detail) {
   await bt.goto(url + '?demo=1&log=scroll&batch=2026-11-20:110'); await bt.waitForSelector('#dList');
   const bb2 = await bt.evaluate(function () { const d = JSON.parse(sessionStorage.getItem('tax-office:demo')); return d.data.log.filter(function (e) { return e.kind === 'scroll' && e.day === '2026-11-20'; }).map(function (e) { return e.min; }).join(','); });
   check('batch: same day again replaces', bb2 === '110', bb2);
+  const raw = '247Sports (1h 5m) | 3,917.097 sec\nSafari (26m) | 1,602.527 sec\ngoogle.com (19m) | 1,170.148 sec\njunk';
+  await bt.goto(url + '?demo=1&log=scroll&day=2026-11-23#raw=' + encodeURIComponent(raw)); await bt.waitForSelector('#dList');
+  const rw = await bt.evaluate(function () { const d = JSON.parse(sessionStorage.getItem('tax-office:demo')); return d.data.log.filter(function (e) { return e.kind === 'scroll' && e.day === '2026-11-23'; }).map(function (e) { return e.min; }).join(','); });
+  check('raw activity: apps summed, website skipped (92)', rw === '92', rw);
+  check('raw list stripped from address', !/raw=|log=/.test(bt.url()), bt.url());
   await bt.goto(url + '?demo=1#help'); await bt.waitForSelector('#copyins pre');
   const ci = await bt.evaluate(function () { return [].map.call(document.querySelectorAll('#copyins pre'), function (p) { return p.textContent; }); });
   check('Help: 6 copy-ins (2 per Shortcut), URL filled in', ci.length === 6 && ci.every(function (t) { return t.indexOf('{URL}') < 0 && t.indexOf('/tax-office/?log=') > 0; }), ci.length + '');

@@ -1,7 +1,7 @@
 // Copy-in prompts for the iOS 27 Shortcuts "Describe a Shortcut" builder.
 // Standing rule (VP 2026-12-18): every iPhone Shortcut ships with two distinct copy-ins.
 // {URL} is replaced at runtime with this app's address (no personal values in here).
-// No Shortcut can read Screen Time; the Screen Time ones only save typing.
+// Daily filing reads Screen Time (iOS 26+ "Get App & Website Activity"); the app does the adding.
 export const COPYINS = [
   {
     title: 'File Snooze', which: 'copy-in A',
@@ -13,13 +13,13 @@ export const COPYINS = [
     text: 'Create a shortcut called File Snooze. It only opens this web link in Safari: {URL}?log=snooze . I will trigger it from an Alarm "Is Snoozed" automation set to Run Immediately, so it must not ask me anything.'
   },
   {
-    title: 'File Screen Time (nightly)', which: 'copy-in A',
-    text: 'Make a shortcut named "File Screen Time". Ask me for a number with the prompt "Screen Time today (minutes)". Then open the URL {URL}?log=scroll&min= with the number I typed added right after min= . Then add a personal automation that runs it every day at 10:00 PM and asks before running.',
-    after: 'Read the number in Settings › Screen Time first. Filing the same day again replaces it.'
+    title: 'File Screen Time (automatic)', which: 'copy-in A',
+    text: 'Make a shortcut named "File Screen Time". Get the date 1 day before the current date and format it as yyyy-MM-dd. Use Get App & Website Activity for that date. Repeat with each item in the results: make a line of text with the item name, a vertical bar, and the item duration. Combine the lines with new lines and URL encode the text. Then open the URL {URL}?log=scroll&day=[that date]#raw=[encoded text] . Do not ask me anything.',
+    after: 'Run it from a Time of Day automation each morning. It files yesterday; filing a day again replaces it.'
   },
   {
-    title: 'File Screen Time (nightly)', which: 'copy-in B',
-    text: 'Build a two-step shortcut called File Screen Time: 1) Ask for Input, type Number, question "How many minutes of Screen Time today?". 2) Open URLs with the text {URL}?log=scroll&min= followed by the Provided Input. Nothing else.'
+    title: 'File Screen Time (automatic)', which: 'copy-in B',
+    text: 'Build a shortcut with these actions: 1) Adjust Date: subtract 1 day from Current Date. 2) Format Date: custom yyyy-MM-dd. 3) Get App & Website Activity for the Adjusted Date. 4) Repeat with Each item. 5) Inside the repeat: Text with Repeat Item Name, then |, then Repeat Item Duration. 6) After End Repeat: Combine Text with New Lines. 7) URL Encode. 8) Open URLs: {URL}?log=scroll&day=[Formatted Date]#raw=[URL Encoded Text]'
   },
   {
     title: 'Backfill Screen Time (type each day)', which: 'copy-in A',
