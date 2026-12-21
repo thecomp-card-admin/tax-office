@@ -1,7 +1,7 @@
 {
   "name": "tax-office",
   "private": true,
-  "version": "0.4.3",
+  "version": "0.4.4",
   "scripts": {
     "test": "node tests/offline.js",
     "test:sync": "node tests/sync.js"

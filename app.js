@@ -6,7 +6,7 @@ import { SUPABASE } from './config.js';
 import { createAccount } from './kit/account.js';
 import { createSync } from './kit/sync.js';
 
-export const APP_VER = '0.4.3';
+export const APP_VER = '0.4.4';
 const DEFAULT_SETTINGS = { rate: 0, cap: 0, amberPct: 75, redPct: 100, snoozeMin: 9, countOver: false };
 function defaults() { return { settings: Object.assign({}, DEFAULT_SETTINGS), log: [], est: {} }; }
 
@@ -118,6 +118,12 @@ export function handleLogParam() {
   const q = p.toString();
   history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + (rawQ == null ? location.hash : ''));
   const d = store.get();
+  const dated = rawQ != null && /^\d{4}-\d{2}-\d{2}\s*$/m.test(rawQ);
+  if (kind === 'scroll' && dated) {
+    const r = importScroll(rawQ);
+    if (!r.filed) return { ok: false, tab: 'scroll', msg: 'Backfill not filed: no readable days' };
+    return { ok: true, tab: 'scroll', msg: 'Filed ' + r.filed + ' day' + (r.filed === 1 ? '' : 's') };
+  }
   if (kind === 'scroll' && batchQ != null) {
     const r = importBatch(batchQ);
     if (!r.filed) return { ok: false, tab: 'scroll', msg: 'Backfill not filed: no readable days in the link' };
@@ -177,6 +183,15 @@ export function setScrollDay(day, min) {
 // Also accepts M/D/YYYY. Header lines and blanks are skipped. Returns { filed, skipped: [lines] }.
 export function importScroll(text) {
   const out = { filed: 0, skipped: [] };
+  // Activity backfill: a date on its own line, then that day's "Name | N sec" rows.
+  if (/\|\s*[\d,.]+\s*sec\s*$/m.test(String(text || ''))) {
+    String(text).split(/^(\d{4}-\d{2}-\d{2})\s*$/m).forEach(function (part, i, all) {
+      if (i % 2 === 0) return;
+      const min = parseActivity(all[i + 1]);
+      if (min > 0 && min <= 1440) { setScrollDay(part, min); out.filed++; } else out.skipped.push(part);
+    });
+    return out;
+  }
   String(text || '').split(/\r?\n/).forEach(function (line) {
     const t = line.trim(); if (!t || /^date\b/i.test(t)) return;
     const m = /^(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})[\s,;\t]+(.+)$/.exec(t);

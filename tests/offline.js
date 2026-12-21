@@ -155,6 +155,10 @@ function check(name, ok, detail) {
   const rw = await bt.evaluate(function () { const d = JSON.parse(sessionStorage.getItem('tax-office:demo')); return d.data.log.filter(function (e) { return e.kind === 'scroll' && e.day === '2026-11-23'; }).map(function (e) { return e.min; }).join(','); });
   check('raw activity: apps summed, website skipped (92)', rw === '92', rw);
   check('raw list stripped from address', !/raw=|log=/.test(bt.url()), bt.url());
+  const many = '2026-11-12\nA (1m) | 60 sec\nB (1m) | 60 sec\n2026-11-13\nA (5m) | 300 sec\n2026-11-14\n';
+  await bt.goto(url + '?demo=1&log=scroll#raw=' + encodeURIComponent(many)); await bt.waitForSelector('#dList');
+  const mb = await bt.evaluate(function () { const d = JSON.parse(sessionStorage.getItem('tax-office:demo')); return d.data.log.filter(function (e) { return e.kind === 'scroll' && e.day >= '2026-11-12' && e.day <= '2026-11-14'; }).map(function (e) { return e.day + '=' + e.min; }).join(','); });
+  check('activity backfill: dated blocks file per day, empty day skipped', mb === '2026-11-12=2,2026-11-13=5', mb);
   await bt.goto(url + '?demo=1#help'); await bt.waitForSelector('#copyins pre');
   const ci = await bt.evaluate(function () { return [].map.call(document.querySelectorAll('#copyins pre'), function (p) { return p.textContent; }); });
   check('Help: 6 copy-ins (2 per Shortcut), URL filled in', ci.length === 6 && ci.every(function (t) { return t.indexOf('{URL}') < 0 && t.indexOf('/tax-office/?log=') > 0; }), ci.length + '');
