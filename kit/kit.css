@@ -102,3 +102,11 @@ label.check { display: flex; align-items: center; gap: .5rem; min-height: 44px; 
 .echo .chip-tap { display: inline-flex; align-items: center; min-height: 56px; padding: .3rem 1rem; font-size: 1.1rem; vertical-align: middle; }
 .echo .acct-sheet { padding-top: 3vh; }
 .echo .acct-box input { min-height: 72px; font-size: 1.5rem; }
+
+/* Light / dark switch (v0.5, kit/look.js) */
+.look-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.look-seg button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; font: inherit; font-weight: 600; color: var(--text); background: var(--surface-2); border: var(--border-w) solid var(--line); border-radius: var(--btn-radius); cursor: pointer; }
+.look-seg button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
+.look-btn { appearance: none; width: 44px; height: 44px; flex: none; display: inline-grid; place-items: center; padding: 0; color: inherit; background: transparent; border: var(--border-w) solid currentColor; border-radius: 50%; cursor: pointer; }
+.echo .look-btn { width: 56px; height: 56px; } .look-btn svg { display: block; }
+.look-seg button:focus-visible, .look-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

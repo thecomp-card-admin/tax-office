@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0e1b15">
-<title>Office of Habit Revenue · Allowance</title>
+<meta name="theme-color" content="#f2f0eb">
+<title>Tax Office · Allowance</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<script src="../kit/look.js" data-app="tax-office"></script>
 <link rel="stylesheet" href="../kit/kit.css">
 <link rel="stylesheet" href="../theme.css">
 <style>
@@ -29,7 +30,6 @@
   .tax { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
   .tax b { font-size: 2.4rem; font-variant-numeric: tabular-nums; }
   .tax span { font-size: 1.2rem; color: var(--muted); }
-  .flash { animation: fl .35s ease; } @keyframes fl { from { background: var(--surface-2); } to { background: var(--surface); } }
 </style>
 </head>
 <body>
@@ -43,9 +43,10 @@
     <div class="of" id="of">set a cap</div>
     <div class="status" id="status"></div>
     <span class="stamp" id="stamp" hidden></span>
+    <div id="deputy"></div>
   </div>
   <div class="panel">
-    <div class="tax"><span>Assessed · <span id="mon"></span> <span class="pill" id="syncChip" hidden></span></span><b id="tax">$0</b></div>
+    <div class="tax"><span>You owe yourself<br><span id="mon"></span> <span class="pill" id="syncChip" hidden></span></span><b id="tax">$0</b><button class="look-btn" id="lookBtn"></button></div>
     <div class="taps" id="taps">
       <button class="btn" data-amt="5">+$5</button>
       <button class="btn" data-amt="10">+$10</button>
@@ -63,11 +64,14 @@
   import { store, ready, add, undoLast, bill, money, monthLabel, thisMonth, acct, sync } from '../app.js';
   import { mountSyncChip } from '../kit/account-ui.js';
   import { demoBanner, toast } from '../kit/backup.js';
+  import { deputy, mood, streak, thump } from '../deputy.js';
+  import { fmt } from '../kit/fmt.js';
   import { registerSW } from '../kit/pwa.js';
   demoBanner(store);
   registerSW('../sw.js', '../');
   const $ = function (id) { return document.getElementById(id); };
   if (store.demo) $('full').href = '../?demo=1#spend';
+  CompLook.button($('lookBtn'));
   function render() {
     const d = store.get(), b = bill(d, thisMonth());
     const pct = b.cap > 0 ? Math.min(1, b.spend / b.cap) : 0;
@@ -77,6 +81,7 @@
     $('of').textContent = b.cap > 0 ? 'of ' + money(b.cap).replace(/\.00$/, '') + ' cap' : 'set a cap in the full app';
     $('status').textContent = b.cap > 0 ? (b.over > 0 ? money(b.over) + ' over cap' : money(b.cap - b.spend) + ' left') : '';
     $('tax').textContent = money(b.total);
+    const face = mood(b, streak(d.log, fmt.day())); if ($('deputy').dataset.m !== face) { $('deputy').innerHTML = deputy(face); $('deputy').dataset.m = face; }
     const st = $('stamp'); st.hidden = !(b.cap > 0);
     st.textContent = b.level === 'red' ? 'Penalty' : b.level === 'amber' ? 'Notice' : 'In order';
     st.dataset.tone = b.level === 'red' ? 'bad' : b.level === 'green' ? 'good' : '';
@@ -87,7 +92,7 @@
     if (b.dataset.amt) { add('spend', Number(b.dataset.amt)); toast('Filed: ' + money(Number(b.dataset.amt))); }
     else if (b.id === 'undo') toast(undoLast('spend') ? 'Last spend voided' : 'Nothing to void');
     else if (b.id === 'snz') { add('snooze', Number(store.get().settings.snoozeMin) || 9); toast('Filed: snooze'); }
-    $('gp').classList.remove('flash'); void $('gp').offsetWidth; $('gp').classList.add('flash');
+    if (b.dataset.amt) thump($('deputy'));
   });
   store.subscribe(render);
   // Keep the month fresh if the Echo stays on this page past midnight.

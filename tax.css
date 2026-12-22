@@ -1,16 +1,6 @@
 /* Tax Office additions on top of kit.css */
 .month { margin-bottom: .75rem; }
 .month .btn { min-width: 48px; font-size: 1.3rem; }
-.bill .big { font-size: 2.6rem; font-weight: 800; font-variant-numeric: tabular-nums; margin: .1rem 0 .3rem; }
-.meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
-@media (max-width: 520px) { .meters { grid-template-columns: 1fr; } }
-.meter { display: flex; flex-direction: column; gap: .15rem; text-decoration: none; color: var(--text); }
-.meter .stat { font-size: 1.5rem; }
-.warnbox { border-color: var(--warn); color: var(--warn); }
-.gauge { height: 18px; margin: .5rem 0; }
-.gauge[data-level=green] > i { background: var(--good); }
-.gauge[data-level=amber] > i { background: var(--warn); }
-.gauge[data-level=red] > i { background: var(--bad); }
 .list .item { padding: .35rem 0; border-bottom: 1px solid var(--line); }
 .list .item:last-child { border-bottom: 0; }
 .btn.del { min-height: 36px; padding: .2rem .6rem; }
@@ -26,3 +16,4 @@
 
 /* v0.4: sync chip */
 [data-sync] { white-space: nowrap; }
+.gauge { margin: .5rem 0; }

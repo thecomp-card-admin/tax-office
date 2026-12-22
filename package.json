@@ -1,13 +1,30 @@
 {
   "name": "tax-office",
   "private": true,
-  "version": "0.4.4",
+  "version": "0.5.0",
   "scripts": {
-    "test": "node tests/offline.js",
+    "test": "node tests/offline.js && node tests/look.js",
     "test:sync": "node tests/sync.js"
   },
   "devDependencies": {
     "pg": "^8.23.1",
     "playwright": "^1.66.1"
+  },
+  "look": {
+    "app": "tax-office",
+    "settings": "?demo=1#settings",
+    "phone": [
+      "?demo=1#office",
+      "?demo=1#snooze",
+      "?demo=1#scroll",
+      "?demo=1#spend",
+      "?demo=1#settings",
+      "?demo=1#help",
+      "#office"
+    ],
+    "echo": [
+      "echo/?demo=1",
+      "echo/"
+    ]
   }
 }

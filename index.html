@@ -3,25 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#13241c">
+<meta name="theme-color" content="#f2f0eb">
 <title>Tax Office · Office of Habit Revenue</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<script src="kit/look.js" data-app="tax-office"></script>
 <link rel="stylesheet" href="kit/kit.css">
 <link rel="stylesheet" href="tax.css">
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <header class="topbar">
-  <span class="brand"><span>Office of Habit Revenue<span class="sub">Tax Office · Form HB-1</span></span></span>
+  <span class="brand"><span>Tax Office<span class="sub">Office of Habit Revenue</span></span></span>
   <span class="grow"></span>
   <span class="pill" id="syncChip" hidden></span>
   <span class="pill" id="net">online</span>
   <button class="btn ghost" id="install" hidden>Install</button>
 </header>
 <nav class="tabs" id="tabs">
-  <a href="#office">Form HB-1</a><a href="#snooze">Snooze</a><a href="#scroll">Scroll</a><a href="#spend">Spend</a><a href="#settings">Settings</a><a href="#help">Help</a>
+  <a href="#office">Bill</a><a href="#snooze">Snooze</a><a href="#scroll">Scroll</a><a href="#spend">Spend</a><a href="#settings">Settings</a><a href="#help">Help</a>
 </nav>
 <main>
   <div class="row between month">
@@ -32,22 +33,26 @@
 
   <section data-tab="office" class="stack">
     <div class="card bill">
-      <p class="muted small">Form HB-1 · total habit tax assessed</p>
+      <h1 id="owe">You owe yourself</h1>
       <p class="big" id="total">$0.00</p>
-      <p class="muted small">Virtual tax. Nobody is charged. Assessed at your own hourly rate.</p>
+      <p class="than" id="than"></p>
       <span class="stamp" id="stamp" hidden></span>
+      <p class="note">Virtual tax at your own hourly rate. Nobody is charged.</p>
+      <div id="deputy"></div>
     </div>
     <div id="norate" class="card warnbox" hidden>Notice: no hourly rate on file. Set it in <a href="#settings">Settings</a> or every line assesses $0.</div>
     <div class="meters">
-      <a class="card meter" href="#snooze"><span class="muted small">Snooze</span><span class="stat" id="mSnooze">$0</span><span class="small muted" id="mSnoozeSub"></span></a>
-      <a class="card meter" href="#scroll"><span class="muted small">Doom scroll</span><span class="stat" id="mScroll">$0</span><span class="small muted" id="mScrollSub"></span></a>
-      <a class="card meter" href="#spend"><span class="muted small">Over cap</span><span class="stat" id="mOver">$0</span><span class="small muted" id="mOverSub"></span></a>
+      <a class="card meter" href="#snooze"><span class="muted small">Snoozing</span><span class="stat" id="mSnooze">$0</span><span class="small muted" id="mSnoozeSub"></span></a>
+      <a class="card meter" href="#scroll"><span class="muted small">Scrolling</span><span class="stat" id="mScroll">$0</span><span class="small muted" id="mScrollSub"></span></a>
+      <a class="card meter" href="#spend"><span class="muted small">Hobby spend over cap</span><span class="stat" id="mOver">$0</span><span class="small muted" id="mOverSub"></span></a>
     </div>
     <div class="card">
       <div class="row between"><h2>Hobby allowance</h2><a class="small" href="echo/" id="echoLink">Open /echo</a></div>
       <div class="bar gauge" id="gBar"><i></i></div>
-      <p class="small muted" id="gText"></p>
+      <p class="small muted" id="gText" style="margin:0"></p>
     </div>
+    <div class="card seal" id="seal" hidden></div>
+    <a class="btn wide" href="#scroll">File scroll time</a>
   </section>
 
   <section data-tab="snooze" class="stack" hidden>
@@ -121,6 +126,7 @@
       <label class="row gap small"><input type="checkbox" id="setCountOver"> Count hobby spend over the cap in the total (off = the gauge is for watching only)</label>
       <button class="btn" id="saveSettings">Save</button>
     </div>
+    <div class="card"><h2>Light or dark</h2><div id="look"></div><p class="small muted" style="margin:.6rem 0 0">Auto follows this device. On the Echo it also goes dark from 9 PM to 6 AM.</p></div>
     <div class="card"><h2>Backup</h2><div id="backup"></div></div>
   </section>
 
@@ -166,6 +172,7 @@
 <script type="module">
   import { store, ready, add, remove, undoLast, bill, handleLogParam, importScroll, setEstimate, money, monthLabel, shiftMonth, thisMonth, fmt, acct, sync, hasUserData } from './app.js';
   import { mountAccount, mountSyncChip } from './kit/account-ui.js';
+  import { deputy, mood, sealText, streak, thump, SEAL } from './deputy.js';
   import { COPYINS } from './copyins.js';
   import { wireSwipe } from './kit/swipe.js';
   import { mountBackup, demoBanner, toast } from './kit/backup.js';
@@ -187,7 +194,7 @@
     const valid = ['office', 'snooze', 'scroll', 'spend', 'settings', 'help'];
     const t = valid.indexOf(tab) >= 0 ? tab : 'office';
     document.querySelectorAll('section[data-tab]').forEach(function (s) { s.hidden = s.dataset.tab !== t; });
-    document.querySelectorAll('#tabs a').forEach(function (a) { if (a.getAttribute('href') === '#' + t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    document.querySelectorAll('#tabs a').forEach(function (a) { if (a.getAttribute('href') === '#' + t) { a.setAttribute('aria-current', 'page'); a.parentElement.scrollLeft = a.offsetLeft - (a.parentElement.clientWidth - a.offsetWidth) / 2; } else a.removeAttribute('aria-current'); });
     document.querySelector('.month').hidden = (t === 'settings' || t === 'help');
   }
 
@@ -211,11 +218,24 @@
       : money(b.spend) + ' logged. Set a cap in Settings to see the gauge.';
   }
 
+  // This month so far against the same days of last month; a finished month against the whole month before. Snooze and scroll only.
+  function versus(d, b) {
+    const pm = shiftMonth(month, -1), now = month === thisMonth(), cut = pm + '-' + (now ? fmt.day().slice(8) : '31');
+    const p = bill(Object.assign({}, d, { log: d.log.filter(function (e) { return e.day <= cut; }) }), pm);
+    if (!p.rows.some(function (e) { return e.kind !== 'spend'; })) return '';
+    const x = Math.round((b.snoozeTax + b.scrollTax - p.snoozeTax - p.scrollTax) * 100) / 100;
+    return x === 0 ? 'Same as ' + (now ? 'this point last month.' : 'the month before.') : money(Math.abs(x)) + (x < 0 ? ' less' : ' more') + ' than ' + (now ? 'this point last month.' : 'the month before.');
+  }
+
   function render() {
     const d = store.get(), s = d.settings, b = bill(d, month), rate = Number(s.rate) || 0;
     $('monthLabel').textContent = monthLabel(month);
     $('next').disabled = month >= thisMonth();
-    $('total').textContent = money(b.total);
+    $('total').textContent = money(b.total); $('total').dataset.n = Math.min(10, money(b.total).length);
+    $('than').textContent = versus(d, b);
+    const run = streak(d.log, fmt.day()), seal = month === thisMonth() ? sealText(run) : null, face = mood(b, month === thisMonth() ? run : null);
+    if ($('deputy').dataset.m !== face) { $('deputy').innerHTML = deputy(face); $('deputy').dataset.m = face; }
+    $('seal').hidden = !seal; if (seal) { $('seal').dataset.on = seal.on ? '1' : '0'; $('seal').innerHTML = SEAL + '<div><b>' + seal.h + '</b><span>' + seal.p + '</span></div>'; }
     const st = $('stamp');
     st.hidden = false;
     if (b.level === 'red') { st.textContent = 'Penalty'; st.dataset.tone = 'bad'; }
@@ -323,7 +343,9 @@
   $('bfFile').addEventListener('change', function (e) { const f = e.target.files && e.target.files[0]; if (f) f.text().then(backfill); e.target.value = ''; });
 
   window.addEventListener('hashchange', showTab);
-  store.subscribe(render);
+  let filed = store.get().log.length;
+  store.subscribe(function () { render(); const n = store.get().log.length; if (n > filed) thump($('deputy')); filed = n; });
+  CompLook.mount($('look'));
   mountBackup($('backup'), store, { onImport: function () { fillSettings(); render(); } });
   ready.then(function () {
     const r = handleLogParam();
