@@ -154,10 +154,6 @@ async function start(opts) {
           return send(res, 200, r.child);
         }
         if (u.pathname === '/auth/v1/logout') { if (access[bearer]) delete access[bearer]; return send(res, 204); }
-        if (u.pathname === '/rest/v1/rpc/read_slate' && req.method === 'POST') {   // no sign-in: runs as anon, like PostgREST
-          const r = await asUser(null, function (c) { return c.query('select * from public.read_slate($1, $2, $3, $4)', [j.p_key, j.p_app, j.p_after || 0, j.p_limit || 1000]); }, 'anon');
-          return send(res, 200, r.rows.map(function (x) { x.seq = Number(x.seq); return x; }));
-        }
         if (u.pathname.startsWith('/rest/v1/')) {
           const a = access[bearer];
           if (!a) return send(res, 401, { code: 'PGRST301', message: 'JWT invalid' });
