@@ -1,9 +1,9 @@
 {
   "name": "tax-office",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.5.1",
   "scripts": {
-    "test": "node tests/offline.js && node tests/look.js",
+    "test": "node tests/offline.js && node tests/look.js && node tests/sw-cache.js",
     "test:sync": "node tests/sync.js"
   },
   "devDependencies": {

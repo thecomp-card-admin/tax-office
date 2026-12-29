@@ -43,3 +43,9 @@
 - Echo `/echo/` uses the same session as the full app in that browser (sign in once in Silk).
 - Tests: `npm test` (offline, 42) + `npm run test:sync` (24; real Postgres 16 + slate.sql through tests/supa-standin.js: first upload, fresh-device download, Echo tap reaches the phone, same-day convergence, delete markers, offline queue, token refresh, revoked session keeps data, other-account pause + adopt, demo never calls out).
 - Needs VP's one-time Supabase steps before sync works live (SQL, email template with the code).
+
+## 29 Dec 2026: working rules and the offline copy
+- `AGENTS.md` (and `CLAUDE.md`, which points to it): goal, finish line, outside judge, what never to do.
+- `sw.js`: an update deletes only this app's own old copy, a new version stores fresh files, and a server error is never saved over a good page. Before, an update also wiped the other apps' saved copies in the same browser, and could store files up to 10 minutes old.
+- `tests/sw-cache.js` checks all three on every `npm test`. It fails on the old `sw.js`.
+- Reviewed by ChatGPT and Gemini from a written description, not from the code. Not checked on a real iPhone or the Echo.
